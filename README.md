@@ -1,87 +1,97 @@
-# NAIXBOX
+# NAIXBOX V9.0 — PWA Foundation
 
-**NAIXBOX is a lightweight browser-based voxel sandbox game developed by NAIX Studio.** Explore a procedurally generated block world, move through chunk-based terrain, and interact with the environment by breaking and placing blocks. Built with HTML, CSS, JavaScript, and Three.js, the project focuses on a simple, accessible browser experience with performance-conscious choices for lower-end devices.
+A lightweight browser-based voxel sandbox. All source files are kept at the ZIP root for direct upload into XDev / OneCompiler.
 
-- 🎮 **Play NAIXBOX:** https://naixbox.oneapp.dev/
-- 🏢 **Developed by NAIX Studio:** https://naixstudio.oneapp.dev/
+## Files
 
-> **Project status:** Early prototype (version 0.1.0). Some menu items and systems are still placeholders or works in progress.
+- `index.html` — app layout, world menu, settings, and startup/error handling
+- `style.css` — game and interface styling
+- `main.js` — voxel engine, chunks, player, inventory, interaction, and world-management flow
+- `world-storage.js` — IndexedDB world storage and portable backup import/export
+- `settings.js` — saved preferences and configurable controls
+- `blocks.js` — stable block IDs and block definitions/registry
+- `character.js` — shared 3D player model, skin layers, and rotating menu preview
+- `manifest.webmanifest` — install metadata and app icons
+- `sw.js` — versioned same-origin app-shell cache
+- `pwa.js` — service-worker registration and install prompt
+- `icon-192.png`, `icon-512.png`, `icon-512-maskable.png` — app icons for supported install surfaces
 
-## Features in the current prototype
+## V7 world management (retained)
 
-- Procedurally generated terrain using seeded 2D value noise
-- Chunk-based world generation and mesh rebuilding
-- Grass, dirt, stone, wood, and leaves blocks
-- First-person movement, jumping, gravity, and collision
-- Block targeting, breaking, and placement
-- Ten-slot hotbar and a 36-slot inventory grid
-- Keyboard/mouse controls and on-screen touch controls
-- Optional numeric world seed
-- FPS display and a simple loading/error overlay
-- Low-power WebGL renderer configuration
+- Survival and Creative are saved per world. The main menu now uses a single Play action for the selected world.
+- Create worlds with a name, game mode, and random or custom seed.
+- Saved worlds are stored locally in IndexedDB. World identity is a persistent unique ID.
+- The terrain is regenerated from the saved seed. Only changed blocks are stored, including air overrides for removed blocks, and reapplied as chunks load or reload.
+- Player position, view direction, flying state, inventory, and active dropped items are included in world saves.
+- Rename and delete saved worlds from the world list.
+- Drag a saved world into the selection drop area, or select it directly, then press Play.
+- Uploaded `.naixworld` backups appear temporarily in the world list. They are not stored locally unless the player chooses Import to device.
+- If an uploaded backup has the same World ID as a local world, the player chooses which version becomes the main local copy.
+- Game Settings includes Local Autosave and optional World Thumbnails. Autosave is enabled by default; thumbnails are disabled by default. Turning thumbnails off removes stored thumbnail previews. Previews are small seed-based topographic maps, not full-resolution screenshots.
+- With autosave disabled, Export World Backup manually saves the current world locally and downloads a portable backup file.
+- Player name is editable in Settings → Character and appears above the character in the menu and gameplay.
 
-## Run it
+## V8.2 crafting and tools
 
-1. Clone or download this repository.
-2. Open `index.html through a local static web server, or use a browser environment that serves the file over HTTP.
-3. Allow the browser to load the Three.js module from the CDN.
-4. Press **Play** on the main menu.
+- Added Oak Planks, Cobblestone, and Crafting Table blocks with dedicated pixel textures.
+- Breaking natural Stone in Survival takes longer by hand and drops no item. A Pickaxe makes it faster and drops Cobblestone.
+- Logs can be crafted into four Oak Planks; two vertically placed Planks craft four Sticks; four Planks craft a Crafting Table.
+- The inventory has a 2×2 quick-crafting recipe list. Right-click / use a placed Crafting Table to open the 3×3 tool recipe list.
+- Added Wooden and Stone Pickaxes, Axes, Swords, Shovels, and Hoes, each with custom pixel-art inventory icons.
+- Pickaxes are effective on stone/cobblestone, axes on logs/planks/crafting tables, shovels on dirt/grass, and hoes on leaves. Stone tools are faster than wooden tools.
+- Tools have durability, which is retained in local world saves and portable backups.
+- Creative catalogue includes the new blocks, Sticks, and all ten tools.
+- No caves, ores, or farming are included in this update.
 
-No build step or package installation is currently required. The app imports Three.js 0.160.0 from unpkg at runtime, so an internet connection is needed for that dependency.
+## Storage notes
 
-## Controls
+World terrain is deterministic from its seed, so NAIXBOX does not store every generated voxel. It stores only changed block coordinates plus player/inventory/drop state. IndexedDB is used for world records; `localStorage` is reserved for small preferences. Thumbnail previews are opt-in. Browser storage limits still apply and can vary by device/browser.
 
-| Action | Keyboard / mouse | Touch |
-|---|---|---|
-| Move | W A S D or arrow keys | Left-side virtual joystick |
-| Look around | Click the game view to capture the pointer, then move the mouse | Drag on the right side |
-| Jump | Space | JUMP button |
-| Break targeted block | H or left mouse button | BREAK button |
-| Place selected block | E or right mouse button | PLACE button |
-| Open / close inventory | Tab or I | Hotbar's more button / inventory UI |
-| Select hotbar slot | 1–9, then 0 for slot 10 | Tap a hotbar slot |
+A backup is a JSON-based `.naixworld` file. Keep copies somewhere safe if you want to move worlds between devices or protect them from browser data being cleared.
 
-The first click in desktop play is used to capture the pointer. Press Escape to release it.
+## V9 PWA foundation
 
-## Project layout
+- Added a web app manifest, theme color, Apple touch icon, and install icons.
+- Added a versioned service worker that precaches the same-origin app shell and falls back to the cached app page for navigation while offline.
+- Added a small install/status indicator. The install button appears only when the browser offers the install prompt.
+- The service worker does not read, delete, migrate, or rewrite IndexedDB. Existing worlds and world-save schema are unchanged.
+- Paths are relative, so the project can be hosted at a GitHub Pages repository subpath as well as a domain root.
 
-```text
-NAIXBOX/
-├── index.html           # Application markup, styles, and game implementation
-├── README.md            # Project overview and getting started
-├── CHANGELOG.md         # Version history
-├── ROADMAP.md           # Development direction
-├── .gitignore           # Local/editor files excluded from Git
-└── docs/
-    ├── ARCHITECTURE.md  # Current code structure
-    └── CONTROLS.md     # Input reference
-```
+### Important offline limitation
 
-The game is intentionally kept in one HTML file at this stage. The documentation describes the current implementation; it does not imply that future systems are already available.
+The V8.2 game loads Three.js 0.160.0 from `https://unpkg.com/three@0.160.0/build/three.module.js`. This V9 package retains that exact dependency because the matching library file was not available in the supplied V8.2 archive and could not be fetched during packaging. The service worker can cache this app's own origin, but it cannot intercept/cache a cross-origin JavaScript module for later module-import use. Therefore V9 caches the app shell, but a **cold offline launch of the 3D game is not guaranteed** until `three.module.js` is bundled locally and the import is changed to `./three.module.js`. Do not treat the CDN's ordinary browser cache as reliable offline storage.
 
-## Technical overview
+## Run
 
-- **Rendering:** Three.js 0.160.0, loaded as an ES module from unpkg
-- **World:** 16 × 16 horizontal chunks, 64-block world height, render distance of four chunks
-- **Terrain:** Deterministic seeded value noise with a simple tree generator
-- **Graphics:** Vertex-coloured chunk meshes, basic lighting, fog, and a capped device pixel ratio
-- **Runtime:** Native browser APIs and JavaScript; no framework or bundler
+Keep the project files together at the repository root. Publish over HTTPS (GitHub Pages supports this), then open the published site once while online so the service worker can install and cache the same-origin app shell. For full offline game startup, bundle the matching Three.js 0.160.0 module locally as described above.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for more detail.
+## Previous features retained
 
-## Current limitations
+- Original 8×8 pixel block textures and cached isometric inventory icons.
+- Chunk streaming and the V6.1 chunk-work pacing improvement.
+- World terrain baseline at Y=0, five dirt layers, stone below, and bedrock at Y=-100.
+- Survival block-breaking times, creative instant breaking, and unbreakable bedrock (now extended with tool-specific speeds).
+- Rotating block drops with a five-minute despawn timer.
+- Expanded inventory, hotbar movement, and searchable Creative block catalogue.
+- Configurable keyboard/mouse controls and 64×64 Minecraft skin upload.
 
-- The Settings button is a placeholder and currently displays a “coming later” message.
-- The prototype does not yet provide a save/load system for worlds or inventory.
-- Three.js is fetched from a CDN rather than bundled locally.
-- The project is still evolving; performance and gameplay behaviour may change between versions.
 
-## Development
+## V8.2 updates
+- Corrected the block atlas vertical UV scale so all nine block rows sample the intended 8×8 texture tiles.
+- Reworked crafting into an icon browser with category filters and a selected-recipe details panel. Crafting tables include all inventory recipes plus tool recipes.
+- Changed dropped block items to fall under gravity and settle on solid ground instead of hovering.
+- Replaced the crouch squash with a hinged upper-body lean and backward-bent legs.
+- Added Slim/Wide body selection in Character Settings, saved locally and shared by the gameplay model and menu preview.
+- Third-person camera modes hide the crosshair; first-person retains it.
+- Inventory, hotbar and crafting surfaces now use a light-grey theme.
+- Standing player collision height remains 2 blocks.
 
-Keep changes small and test them in both desktop and touch layouts where possible. When changing world generation, preserve deterministic results for the same seed unless intentionally introducing a terrain-version change.
+## Testing note
+JavaScript syntax, project file references, archive integrity and static UI bindings were checked. Full browser gameplay, physics feel, and external Three.js loading still need to be tested on the target Chromebook.
 
-For controls and code responsibilities, see the files in [docs/](docs/).
 
-## License
+## V9 compatibility / testing notes
 
-No open-source license has been added yet. Unless a license is added, the source remains subject to its default copyright protection.
+- V9.0 is a PWA hosting/offline-shell update, not a gameplay rewrite. The V8.2 gameplay files and IndexedDB save implementation are retained.
+- The service worker cache version is `v9.0.0`; increment `CACHE_VERSION` in `sw.js` for future app-shell releases.
+- Static checks were run on JavaScript syntax, manifest JSON, required local file references, and ZIP integrity. Full browser install/offline testing and Chromebook gameplay testing remain necessary after publishing.
