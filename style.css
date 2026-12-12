@@ -616,3 +616,67 @@ html, body {
 #pwa-install-button{padding:6px 9px;border:1px solid #a63c3c;border-radius:6px;background:#8e3030;color:#fff;font:600 11px system-ui,sans-serif;pointer-events:auto}
 #pwa-install-button[hidden]{display:none}
 @media(max-width:600px){.pwa-status-wrap{bottom:6px;left:6px;font-size:10px}.pwa-status-wrap #pwa-status{padding:5px 7px}}
+
+
+/* ---- V9.2 lightweight rotating home-world panorama ---- */
+.menu-screen {
+  isolation: isolate;
+  background: #101820;
+}
+.menu-panorama {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  image-rendering: pixelated;
+  opacity: .94;
+}
+.menu-screen::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(8,12,17,.62), rgba(8,12,17,.28) 48%, rgba(8,12,17,.56)),
+    linear-gradient(0deg, rgba(8,12,17,.72), transparent 45%, rgba(8,12,17,.25));
+}
+.menu-shell {
+  position: relative;
+  z-index: 1;
+  width: min(1160px, 100%);
+  grid-template-columns: 210px minmax(260px, 1fr) minmax(250px, .95fr);
+}
+.menu-worlds-panel { grid-column: 3; grid-row: 2; background: rgba(18,22,28,.88); backdrop-filter: blur(3px); }
+.menu-play-panel { grid-column: 2; grid-row: 2; background: rgba(18,22,28,.88); backdrop-filter: blur(3px); }
+.menu-player-panel { grid-column: 1; grid-row: 2; background: rgba(18,22,28,.88); backdrop-filter: blur(3px); }
+.menu-brand { position: relative; }
+.menu-brand .brand { text-shadow: 0 3px 18px rgba(0,0,0,.75); }
+.menu-subtitle { color: #c0c8d2; text-shadow: 0 2px 8px #000; }
+.menu-character-scene { background: rgba(10,14,19,.52); }
+.menu-player-panel,.menu-worlds-panel,.menu-play-panel {
+  border-color: rgba(190,205,225,.22);
+  box-shadow: 0 14px 42px rgba(0,0,0,.28);
+}
+@media (max-width: 820px) {
+  .menu-screen { padding: 12px; }
+  .menu-shell {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    width: min(560px,100%);
+    gap: 10px;
+  }
+  .menu-brand { order: 0; padding: 2px 0 6px; }
+  .menu-player-panel { order: 1; }
+  .menu-play-panel { order: 2; }
+  .menu-worlds-panel { order: 3; }
+  .menu-character-scene { min-height: 150px; max-height: 180px; }
+  .world-list { max-height: 190px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-panorama { opacity: .8; }
+}
