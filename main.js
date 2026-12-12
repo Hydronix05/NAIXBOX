@@ -30,7 +30,10 @@ try {
   window.__setProgress(10);
   let THREE;
   try {
-    THREE = await import("https://unpkg.com/three@0.160.0/build/three.module.js");
+    THREE = await import("./three.module.js");
+    if (!THREE || typeof THREE.Scene !== "function" || typeof THREE.WebGLRenderer !== "function") {
+      throw new Error("three.module.js is empty or incomplete. Paste the complete Three.js 0.160.0 ES module into this file.");
+    }
     window.__setLabel("Three.js loaded");
     window.__setProgress(20);
   } catch (e) {
