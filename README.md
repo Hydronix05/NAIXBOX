@@ -1,4 +1,4 @@
-# NAIXBOX V9.1 — Offline Three.js foundation
+# NAIXBOX V9.2 — Lightweight rotating home panorama
 
 A lightweight browser-based voxel sandbox. All source files are kept at the ZIP root for direct upload into XDev / OneCompiler.
 
@@ -15,6 +15,7 @@ A lightweight browser-based voxel sandbox. All source files are kept at the ZIP 
 - `manifest.webmanifest` — install metadata and app icons
 - `sw.js` — versioned same-origin app-shell cache
 - `pwa.js` — service-worker registration and install prompt
+- `menu-panorama.js` — lightweight 2D voxel-island panorama for the home screen
 - `icon-192.png`, `icon-512.png`, `icon-512-maskable.png` — app icons for supported install surfaces
 
 ## V7 world management (retained)
@@ -96,3 +97,11 @@ JavaScript syntax, project file references, archive integrity and static UI bind
 - V9.1 is a PWA offline-dependency update, not a gameplay rewrite. The V8.2 gameplay files and IndexedDB save implementation are retained.
 - The service worker cache version is `v9.1.1`; increment `CACHE_VERSION` in `sw.js` whenever app-shell files change.
 - Static checks were run on JavaScript syntax, manifest JSON, required local file references, and ZIP integrity. Full browser install/offline testing and Chromebook gameplay testing remain necessary after publishing.
+
+
+## V9.2 home screen
+
+- Reworked the home-screen presentation to follow the NAIXBOX paper layout: player and settings on the left, play/load controls in the centre, and saved worlds plus backup tools on the right.
+- Added a small, locally rendered 2D voxel-island panorama with a slow rotating camera illusion. It uses a low-resolution canvas, no external assets, and no additional 3D engine.
+- The panorama is decorative only; the existing Three.js game renderer, player preview, world list, world creation, import/export, and IndexedDB saves remain separate and unchanged.
+- The panorama script is included in the versioned service-worker app shell for offline availability.
