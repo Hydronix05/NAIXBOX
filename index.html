@@ -28,12 +28,36 @@
   <div id="menu-screen" class="screen menu-screen hidden">
     <div class="menu-shell">
       <div class="menu-version">V1.0.9 <span>BETA</span></div>
-      <header class="menu-brand"><div class="brand">NAIXBOX</div><div class="menu-subtitle">A WORLD OF YOUR OWN</div></header>
+
+      <nav class="menu-socials" aria-label="NAIXBOX links">
+        <a href="https://github.com/Hydronix05/NAIXBOX" target="_blank" rel="noopener noreferrer">GITHUB</a>
+        <a href="https://www.youtube.com/@naixstudio_dev" target="_blank" rel="noopener noreferrer">YOUTUBE</a>
+        <a href="./README.md" target="_blank" rel="noopener noreferrer">ABOUT</a>
+      </nav>
+
+      <header class="menu-hanging-brand" aria-label="NAIXBOX">
+        <span class="banner-rope banner-rope-left"></span>
+        <span class="banner-rope banner-rope-right"></span>
+        <div class="brand-banner">
+          <span>N</span><span>A</span><span>I</span><span>X</span><span>B</span>
+          <span class="logo-cube" aria-label="O">
+            <span class="cube-face cube-front"></span>
+            <span class="cube-face cube-back"></span>
+            <span class="cube-face cube-right"></span>
+            <span class="cube-face cube-left"></span>
+            <span class="cube-face cube-top"></span>
+            <span class="cube-face cube-bottom"></span>
+          </span>
+          <span>X</span>
+        </div>
+      </header>
+
       <aside class="menu-player-panel">
         <div class="player-name-tag" id="player-name-tag">Player</div>
-        <div class="menu-character-scene"><canvas id="character-preview" class="character-preview-canvas" aria-label="Rotating player character"></canvas></div>
+        <canvas id="character-preview" class="character-preview-canvas" aria-label="Rotating player character"></canvas>
         <button id="settings-open-menu" class="btn menu-settings-button" type="button"><span class="icon icon-gear"></span><span>Settings</span></button>
       </aside>
+
       <main class="menu-play-panel">
         <div class="menu-main-actions">
           <button id="play-world-button" class="btn btn-primary play-world-button" type="button" disabled><span class="icon icon-play"></span><span>PLAY</span></button>
@@ -43,6 +67,7 @@
         <div id="world-drop-zone" class="world-drop-zone" tabindex="0"><span class="drop-icon">＋</span><strong>Load / Import World</strong><small>Drop a world backup here or use the import panel.</small></div>
         <div class="play-hint">Your selected world's game mode is used automatically.</div>
       </main>
+
       <section class="menu-worlds-panel">
         <div class="panel-heading"><span>WORLD LIST</span><span class="panel-count" id="world-count">0</span></div>
         <div id="world-list" class="world-list"><div class="empty-worlds">No worlds yet. Create your first world.</div></div>
@@ -55,8 +80,7 @@
         </div>
       </section>
     </div>
-  </div>
-  <div id="hud" class="hidden">
+  </div>  <div id="hud" class="hidden">
     <div id="crosshair" class="crosshair"></div>
     <div id="stats" class="stats">FPS: --</div>
     <div id="seed-label" class="seed-display">Seed: --</div>
