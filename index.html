@@ -26,35 +26,36 @@
   </div>
 
   <div id="menu-screen" class="screen menu-screen hidden">
-    <canvas id="menu-panorama" class="menu-panorama" aria-hidden="true"></canvas>
     <div class="menu-shell">
+      <div class="menu-version">V1.0.9 <span>BETA</span></div>
       <header class="menu-brand"><div class="brand">NAIXBOX</div><div class="menu-subtitle">A WORLD OF YOUR OWN</div></header>
       <aside class="menu-player-panel">
         <div class="player-name-tag" id="player-name-tag">Player</div>
         <div class="menu-character-scene"><canvas id="character-preview" class="character-preview-canvas" aria-label="Rotating player character"></canvas></div>
         <button id="settings-open-menu" class="btn menu-settings-button" type="button"><span class="icon icon-gear"></span><span>Settings</span></button>
       </aside>
+      <main class="menu-play-panel">
+        <div class="menu-main-actions">
+          <button id="play-world-button" class="btn btn-primary play-world-button" type="button" disabled><span class="icon icon-play"></span><span>PLAY</span></button>
+          <button id="create-world-button" class="btn menu-world-button" type="button">WORLD</button>
+        </div>
+        <div id="selected-world-details" class="selected-world-details"><div class="no-selection-icon">▣</div><strong>Select a world</strong><span>Choose a world from your list or load a backup.</span></div>
+        <div id="world-drop-zone" class="world-drop-zone" tabindex="0"><span class="drop-icon">＋</span><strong>Load / Import World</strong><small>Drop a world backup here or use the import panel.</small></div>
+        <div class="play-hint">Your selected world's game mode is used automatically.</div>
+      </main>
       <section class="menu-worlds-panel">
-        <div class="panel-heading"><span>YOUR WORLDS</span><span class="panel-count" id="world-count">0</span></div>
-        <button id="create-world-button" class="btn btn-primary create-world-button" type="button">+ Create New World</button>
+        <div class="panel-heading"><span>WORLD LIST</span><span class="panel-count" id="world-count">0</span></div>
         <div id="world-list" class="world-list"><div class="empty-worlds">No worlds yet. Create your first world.</div></div>
         <div class="backup-panel">
-          <div class="panel-heading">UPLOAD BACKUP</div>
-          <label class="backup-drop-label" for="backup-file-input"><span class="upload-symbol">↑</span><strong>Choose a world backup</strong><small>Uploaded backups stay temporary until imported.</small></label>
+          <div class="panel-heading">WORLD BACKUPS</div>
+          <button id="export-world-button" class="btn backup-export-button" type="button">↓ Export World</button>
+          <label class="backup-drop-label" for="backup-file-input"><span class="upload-symbol">↑</span><strong>Import World Backup</strong><small>Choose a .naixworld or JSON backup.</small></label>
           <input id="backup-file-input" type="file" accept=".naixworld,.json,application/json" hidden>
           <div id="backup-status" class="backup-status">No backup uploaded.</div>
         </div>
       </section>
-      <main class="menu-play-panel">
-        <div class="panel-heading">READY TO PLAY?</div>
-        <div id="selected-world-details" class="selected-world-details"><div class="no-selection-icon">▣</div><strong>Select a world</strong><span>Choose a world to see its details.</span></div>
-        <button id="play-world-button" class="btn btn-primary play-world-button" type="button" disabled><span class="icon icon-play"></span><span>PLAY</span></button>
-        <div id="world-drop-zone" class="world-drop-zone" tabindex="0"><span class="drop-icon">＋</span><strong>Drop world here</strong><small>Drag a world from the saved list</small></div>
-        <div class="play-hint">Your selected world's game mode is used automatically.</div>
-      </main>
     </div>
   </div>
-
   <div id="hud" class="hidden">
     <div id="crosshair" class="crosshair"></div>
     <div id="stats" class="stats">FPS: --</div>
@@ -162,7 +163,6 @@
           <p class="mode-hint">When enabled, world changes are saved locally in small batches. When disabled, use Export World to keep your latest changes.</p>
           <label class="setting-row"><span>World thumbnails</span><input id="setting-thumbnails" type="checkbox"></label>
           <p class="mode-hint">Optional previews use extra local storage. Off by default.</p>
-          <button id="export-world-button" class="btn btn-primary" type="button">Export World Backup</button>
           <div id="world-storage-status" class="skin-status">World changes save locally in small batches.</div>
           <div id="storage-usage" class="skin-status">Checking browser storage…</div>
         </div>
@@ -244,7 +244,6 @@ window.__setLabel("Starting");
 
 
 <script src="./pwa.js" defer></script>
-<script src="./menu-panorama.js" defer></script>
 <script type="module" src="./main.js"></script>
 </body>
 </html>
