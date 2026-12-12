@@ -101,7 +101,9 @@ JavaScript syntax, project file references, archive integrity and static UI bind
 
 ## V9.2 home screen
 
-- Reworked the home-screen presentation to follow the NAIXBOX paper layout: player and settings on the left, play/load controls in the centre, and saved worlds plus backup tools on the right.
-- Added a small, locally rendered 2D voxel-island panorama with a slow rotating camera illusion. It uses a low-resolution canvas, no external assets, and no additional 3D engine.
-- The panorama is decorative only; the existing Three.js game renderer, player preview, world list, world creation, import/export, and IndexedDB saves remain separate and unchanged.
-- The panorama script is included in the versioned service-worker app shell for offline availability.
+- Redesigned the home screen with a version banner at the top-left, social links and About at the top-right, and a hanging NAIXBOX sign at the top-centre.
+- The O in NAIXBOX is a small CSS 3D cube rotating on its axes.
+- Player preview, central actions, and world-management controls are independent objects without enclosing panels or card outlines.
+- The rotating 2D world panorama is disabled for V9.2 and remains reserved for V9.3.
+- The player character preview remains a transparent, standalone canvas.
+- Existing world creation, selection, drag-and-drop, import/export, and IndexedDB saves are retained.
