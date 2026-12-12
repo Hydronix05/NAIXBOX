@@ -680,3 +680,63 @@ html, body {
 @media (prefers-reduced-motion: reduce) {
   .menu-panorama { opacity: .8; }
 }
+
+
+
+/* NAIXBOX V9.2 — home screen layout (static background; panorama reserved for V9.3) */
+.menu-screen{align-items:stretch;justify-content:center;overflow:auto;padding:22px;background:radial-gradient(ellipse at 50% 42%,#252a31 0%,#171a1f 68%,#101216 100%)}
+.menu-shell{position:relative;width:min(1160px,100%);min-height:min(680px,100%);display:grid;grid-template-columns:minmax(190px,.78fr) minmax(280px,1.12fr) minmax(245px,.95fr);grid-template-rows:auto 1fr;grid-template-areas:"version brand brand" "player play worlds";gap:18px;align-content:center;margin:auto}
+.menu-version{grid-area:version;align-self:start;justify-self:start;padding:7px 11px;border:1px solid #414852;border-radius:7px;color:#c5ccd5;background:rgba(16,19,24,.72);font-size:11px;font-weight:800;letter-spacing:1.4px}
+.menu-version span{margin-left:5px;color:#d4b36f;font-size:9px}
+.menu-brand{grid-area:brand;text-align:center;padding:8px 0 16px}
+.menu-brand .brand{margin:0;font-size:38px;letter-spacing:8px}
+.menu-subtitle{color:#929ba7;font-size:9px;letter-spacing:3px;margin-top:6px}
+.menu-player-panel,.menu-worlds-panel,.menu-play-panel{min-width:0;padding:16px;border:1px solid #343b45;border-radius:10px;background:rgba(20,23,28,.94);box-shadow:0 12px 34px rgba(0,0,0,.22)}
+.menu-player-panel{grid-area:player;display:flex;flex-direction:column;align-items:stretch;gap:12px}
+.player-name-tag{text-align:center;color:#f0f2f5;font-weight:800;font-size:16px;letter-spacing:1px}
+.menu-character-scene{flex:1;min-height:250px;position:relative;overflow:hidden;border:1px solid #343d49;border-radius:8px;background:radial-gradient(ellipse at center,#303843 0%,#1b2027 75%)}
+.menu-character-scene .character-preview-canvas{position:absolute;inset:0}
+.menu-settings-button{width:100%}
+.menu-play-panel{grid-area:play;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.menu-main-actions{display:grid;grid-template-columns:1fr .78fr;gap:10px}
+.play-world-button{width:100%;min-height:58px;font-size:16px;letter-spacing:3px}
+.play-world-button:disabled{opacity:.42;cursor:not-allowed}
+.menu-world-button{min-height:58px;font-size:14px;font-weight:800;letter-spacing:2px}
+.selected-world-details{min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px;border:1px solid #343d49;border-radius:8px;background:linear-gradient(145deg,#242b34,#191e25);text-align:center}
+.selected-world-details strong{font-size:16px}
+.selected-world-details span{color:#a2acb9;font-size:11px}
+.no-selection-icon{color:#8290a2;font-size:30px}
+.selected-world-thumb{width:100%;max-width:220px;height:90px;border-radius:6px;background-size:cover;background-position:center}
+.world-drop-zone{min-height:105px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:1px dashed #596575;border-radius:8px;color:#e0e5ec;background:#171d25;text-align:center;outline:none}
+.world-drop-zone.drag-over{border-color:#8ca9ce;background:#202a37}
+.drop-icon{font-size:24px;color:#b3c6df}
+.world-drop-zone strong{font-size:12px}
+.world-drop-zone small,.play-hint{color:#929daa;font-size:10px;line-height:1.5}
+.play-hint{text-align:center}
+.menu-worlds-panel{grid-area:worlds;display:flex;flex-direction:column}
+.panel-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#aab4c1;font-size:10px;font-weight:800;letter-spacing:1.7px;margin-bottom:12px}
+.panel-count{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 6px;border-radius:12px;background:#303844;color:#d3dbe5}
+.world-list{display:flex;flex-direction:column;gap:8px;max-height:310px;overflow:auto;padding-right:3px}
+.empty-worlds{padding:18px 10px;text-align:center;color:#9aa4b1;font-size:12px;line-height:1.6;border:1px dashed #414b58;border-radius:8px}
+.empty-worlds.error{color:#ff9999}
+.world-card{display:flex;align-items:center;gap:10px;min-width:0;padding:9px;border:1px solid #39424e;border-radius:7px;background:#222831;cursor:grab;transition:border-color .12s,background .12s}
+.world-card:hover,.world-card.selected{border-color:#8ca9ce;background:#293543}
+.world-card:active{cursor:grabbing}
+.world-card-thumb{display:flex;align-items:center;justify-content:center;width:44px;height:44px;flex:0 0 44px;border-radius:6px;background-color:#35404d;background-size:cover;background-position:center;color:#b3bfce;font-size:24px}
+.world-card-info{min-width:0;flex:1;display:flex;flex-direction:column;gap:4px}
+.world-card-info strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.world-card-info small{color:#a1adbb;font-size:10px}
+.world-card-actions{display:flex;gap:6px}
+.world-card-actions button,.backup-import-button{border:0;background:transparent;color:#bac5d3;padding:3px 0;font:600 10px var(--font);cursor:pointer}
+.world-card-actions button:hover,.backup-import-button:hover{color:#fff}
+.world-card-actions .delete-world{color:#e6a0a0}
+.backup-panel{margin-top:auto;padding-top:16px;border-top:1px solid #39424e}
+.backup-export-button{width:100%;margin-bottom:9px;padding:9px 10px;font-size:11px}
+.backup-drop-label{display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 8px;border:1px dashed #596575;border-radius:7px;background:#191f27;cursor:pointer;text-align:center}
+.backup-drop-label:hover{border-color:#8ca9ce}
+.upload-symbol{font-size:20px;color:#b3c6df;line-height:1}
+.backup-drop-label strong{font-size:11px}
+.backup-drop-label small,.backup-status{color:#9aa5b3;font-size:10px;line-height:1.5}
+.backup-status{margin-top:7px;overflow-wrap:anywhere}
+@media(max-width:900px){.menu-shell{min-height:0;grid-template-columns:minmax(150px,.7fr) minmax(220px,1fr);grid-template-rows:auto auto auto;grid-template-areas:"version brand" "player play" "worlds worlds";gap:12px}.menu-brand{text-align:right;padding:4px 0 8px}.menu-brand .brand{font-size:30px}.menu-character-scene{min-height:175px}.menu-worlds-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,.8fr);gap:14px}.menu-worlds-panel>.panel-heading{grid-column:1/-1;margin-bottom:0}.backup-panel{margin-top:0;padding-top:0;border-top:0}.world-list{max-height:220px}}
+@media(max-width:560px){.menu-screen{overflow-y:auto;padding:12px;align-items:flex-start}.menu-shell{display:flex;flex-direction:column;max-width:440px;gap:11px}.menu-version{align-self:flex-start}.menu-brand{text-align:center;padding:0 0 4px}.menu-brand .brand{font-size:28px;letter-spacing:6px}.menu-player-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:9px}.player-name-tag{grid-column:1/-1}.menu-character-scene{min-height:135px;height:135px}.menu-settings-button{align-self:center}.menu-worlds-panel{display:flex;padding:12px}.menu-play-panel{padding:12px}.world-list{max-height:190px}.selected-world-details{min-height:100px}.world-drop-zone{min-height:78px}.backup-panel{margin-top:12px;padding-top:12px;border-top:1px solid #39424e}}
