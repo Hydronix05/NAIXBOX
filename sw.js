@@ -1,6 +1,6 @@
 /* NAIXBOX V9.1.1 service worker. World saves remain untouched in IndexedDB. */
 const CACHE_PREFIX = "naixbox-shell-";
-const CACHE_VERSION = "v9.1.1";
+const CACHE_VERSION = "v9.2.0";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
 // Every file required to boot the app offline must exist in the deployed repository.
@@ -16,6 +16,7 @@ const APP_SHELL = [
   "./world-storage.js",
   "./manifest.webmanifest",
   "./pwa.js",
+  "./menu-panorama.js",
   "./icon-192.png",
   "./icon-512.png",
   "./icon-512-maskable.png"
