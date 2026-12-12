@@ -1,7 +1,9 @@
-/* NAIXBOX V9 service worker. World saves live in IndexedDB and are never modified here. */
+/* NAIXBOX V9.1.1 service worker. World saves remain untouched in IndexedDB. */
 const CACHE_PREFIX = "naixbox-shell-";
-const CACHE_VERSION = "v9.1.0";
+const CACHE_VERSION = "v9.1.1";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
+
+// Every file required to boot the app offline must exist in the deployed repository.
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -22,27 +24,41 @@ const APP_SHELL = [
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    // Install only succeeds when the complete same-origin app shell is available.
-    await cache.addAll(APP_SHELL);
+    try {
+      // addAll is intentionally atomic: do not activate an incomplete offline shell.
+      await cache.addAll(APP_SHELL);
+    } catch (error) {
+      await caches.delete(CACHE_NAME);
+      console.error("NAIXBOX app-shell precache failed:", error);
+      throw error;
+    }
+    // Activate the verified new shell without waiting for every old tab to close.
+    await self.skipWaiting();
   })());
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME).map((key) => caches.delete(key)));
+    await Promise.all(
+      keys
+        .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+        .map((key) => caches.delete(key))
+    );
     await self.clients.claim();
     const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    for (const client of clients) client.postMessage({ type: "NAIXBOX_SW_READY", version: CACHE_VERSION });
+    for (const client of clients) {
+      client.postMessage({ type: "NAIXBOX_SW_READY", version: CACHE_VERSION });
+    }
   })());
 });
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
+
   const url = new URL(request.url);
-  // Only handle this app's own origin. Cross-origin Three.js CDN requests are not
-  // intercepted by this service worker; the engine still needs network/cache access.
+  // Only cache this app's own origin.
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === "navigate") {
@@ -51,11 +67,13 @@ self.addEventListener("fetch", (event) => {
         const response = await fetch(request);
         if (response && response.ok) {
           const cache = await caches.open(CACHE_NAME);
-          await cache.put("./index.html", response.clone());
+          await cache.put("./index.html", response.clone()).catch(() => {});
         }
         return response;
       } catch (_) {
-        return (await caches.match("./index.html")) || (await caches.match("./")) || Response.error();
+        return (await caches.match("./index.html")) ||
+          (await caches.match("./")) ||
+          Response.error();
       }
     })());
     return;
@@ -64,11 +82,12 @@ self.addEventListener("fetch", (event) => {
   event.respondWith((async () => {
     const cached = await caches.match(request);
     if (cached) return cached;
+
     try {
       const response = await fetch(request);
       if (response && response.ok && response.type === "basic") {
         const cache = await caches.open(CACHE_NAME);
-        cache.put(request, response.clone()).catch(() => {});
+        await cache.put(request, response.clone()).catch(() => {});
       }
       return response;
     } catch (_) {
@@ -78,5 +97,7 @@ self.addEventListener("fetch", (event) => {
 });
 
 self.addEventListener("message", (event) => {
-  if (event.data && event.data.type === "NAIXBOX_SKIP_WAITING") self.skipWaiting();
+  if (event.data && event.data.type === "NAIXBOX_SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
