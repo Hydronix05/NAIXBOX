@@ -1,4 +1,4 @@
-# NAIXBOX V9.0 — PWA Foundation
+# NAIXBOX V9.1 — Offline Three.js foundation
 
 A lightweight browser-based voxel sandbox. All source files are kept at the ZIP root for direct upload into XDev / OneCompiler.
 
@@ -7,6 +7,7 @@ A lightweight browser-based voxel sandbox. All source files are kept at the ZIP 
 - `index.html` — app layout, world menu, settings, and startup/error handling
 - `style.css` — game and interface styling
 - `main.js` — voxel engine, chunks, player, inventory, interaction, and world-management flow
+- `three.module.js` — local Three.js 0.160.0 ES module (intentionally empty placeholder in this commit; paste the complete matching library before running the game)
 - `world-storage.js` — IndexedDB world storage and portable backup import/export
 - `settings.js` — saved preferences and configurable controls
 - `blocks.js` — stable block IDs and block definitions/registry
@@ -59,7 +60,7 @@ A backup is a JSON-based `.naixworld` file. Keep copies somewhere safe if you wa
 
 ### Important offline limitation
 
-The V8.2 game loads Three.js 0.160.0 from `https://unpkg.com/three@0.160.0/build/three.module.js`. This V9 package retains that exact dependency because the matching library file was not available in the supplied V8.2 archive and could not be fetched during packaging. The service worker can cache this app's own origin, but it cannot intercept/cache a cross-origin JavaScript module for later module-import use. Therefore V9 caches the app shell, but a **cold offline launch of the 3D game is not guaranteed** until `three.module.js` is bundled locally and the import is changed to `./three.module.js`. Do not treat the CDN's ordinary browser cache as reliable offline storage.
+The game now imports Three.js from the same origin using `./three.module.js`, and the service worker includes that file in the versioned app-shell cache. This removes the runtime dependency on the unpkg CDN. **Important:** `three.module.js` is deliberately an empty placeholder in this repository update, as requested. The game will show a clear startup error until the complete official Three.js 0.160.0 ES module is pasted into that file. Do not leave it empty for a playable build. Once populated, open the app online and allow the V9.1 service worker to install before testing a cold offline launch.
 
 ## Run
 
@@ -92,6 +93,6 @@ JavaScript syntax, project file references, archive integrity and static UI bind
 
 ## V9 compatibility / testing notes
 
-- V9.0 is a PWA hosting/offline-shell update, not a gameplay rewrite. The V8.2 gameplay files and IndexedDB save implementation are retained.
-- The service worker cache version is `v9.0.0`; increment `CACHE_VERSION` in `sw.js` for future app-shell releases.
+- V9.1 is a PWA offline-dependency update, not a gameplay rewrite. The V8.2 gameplay files and IndexedDB save implementation are retained.
+- The service worker cache version is `v9.1.0`; increment `CACHE_VERSION` in `sw.js` for future app-shell releases.
 - Static checks were run on JavaScript syntax, manifest JSON, required local file references, and ZIP integrity. Full browser install/offline testing and Chromebook gameplay testing remain necessary after publishing.

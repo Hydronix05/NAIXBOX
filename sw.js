@@ -1,12 +1,13 @@
 /* NAIXBOX V9 service worker. World saves live in IndexedDB and are never modified here. */
 const CACHE_PREFIX = "naixbox-shell-";
-const CACHE_VERSION = "v9.0.0";
+const CACHE_VERSION = "v9.1.0";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 const APP_SHELL = [
   "./",
   "./index.html",
   "./style.css",
   "./main.js",
+  "./three.module.js",
   "./settings.js",
   "./blocks.js",
   "./character.js",
