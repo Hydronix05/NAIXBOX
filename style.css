@@ -740,3 +740,79 @@ html, body {
 .backup-status{margin-top:7px;overflow-wrap:anywhere}
 @media(max-width:900px){.menu-shell{min-height:0;grid-template-columns:minmax(150px,.7fr) minmax(220px,1fr);grid-template-rows:auto auto auto;grid-template-areas:"version brand" "player play" "worlds worlds";gap:12px}.menu-brand{text-align:right;padding:4px 0 8px}.menu-brand .brand{font-size:30px}.menu-character-scene{min-height:175px}.menu-worlds-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,.8fr);gap:14px}.menu-worlds-panel>.panel-heading{grid-column:1/-1;margin-bottom:0}.backup-panel{margin-top:0;padding-top:0;border-top:0}.world-list{max-height:220px}}
 @media(max-width:560px){.menu-screen{overflow-y:auto;padding:12px;align-items:flex-start}.menu-shell{display:flex;flex-direction:column;max-width:440px;gap:11px}.menu-version{align-self:flex-start}.menu-brand{text-align:center;padding:0 0 4px}.menu-brand .brand{font-size:28px;letter-spacing:6px}.menu-player-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:9px}.player-name-tag{grid-column:1/-1}.menu-character-scene{min-height:135px;height:135px}.menu-settings-button{align-self:center}.menu-worlds-panel{display:flex;padding:12px}.menu-play-panel{padding:12px}.world-list{max-height:190px}.selected-world-details{min-height:100px}.world-drop-zone{min-height:78px}.backup-panel{margin-top:12px;padding-top:12px;border-top:1px solid #39424e}}
+
+
+/* NAIXBOX V9.2 — independent, borderless home-screen layout */
+.menu-screen{position:relative;display:flex;align-items:stretch;justify-content:center;overflow:auto;padding:0;background:radial-gradient(ellipse at 50% 48%,#252a31 0%,#171a1f 70%,#101216 100%)}
+.menu-shell{position:relative;width:100%;min-height:100%;height:100%;max-width:1440px;margin:0 auto;display:block}
+.menu-version{position:absolute;z-index:5;top:24px;left:28px;padding:7px 11px;border:1px solid #414852;border-radius:6px;color:#c5ccd5;background:rgba(16,19,24,.78);font-size:11px;font-weight:800;letter-spacing:1.4px}
+.menu-version span{margin-left:5px;color:#d4b36f;font-size:9px}
+.menu-socials{position:absolute;z-index:5;top:27px;right:28px;display:flex;align-items:center;gap:20px}
+.menu-socials a{color:#c4cbd4;text-decoration:none;font-size:10px;font-weight:800;letter-spacing:1.4px;transition:color .15s}
+.menu-socials a:hover{color:#fff}
+.menu-hanging-brand{position:absolute;z-index:4;top:0;left:50%;transform:translateX(-50%);width:min(390px,42vw);height:142px;display:flex;justify-content:center;perspective:700px}
+.brand-banner{position:relative;z-index:2;align-self:flex-start;display:flex;align-items:center;justify-content:center;gap:5px;min-width:100%;height:94px;padding:0 22px;background:linear-gradient(180deg,#343b45,#20262e);border:1px solid #596574;border-top:0;box-shadow:0 9px 18px rgba(0,0,0,.28);color:#f0f2f5;font-size:clamp(25px,3.1vw,39px);font-weight:900;letter-spacing:4px;text-shadow:0 2px 2px #000}
+.banner-rope{position:absolute;z-index:1;top:0;width:2px;height:28px;background:#7b6748;box-shadow:0 0 2px #000}
+.banner-rope-left{left:24px}.banner-rope-right{right:24px}
+.logo-cube{position:relative;display:inline-block;width:30px;height:30px;flex:0 0 30px;margin:0 3px;transform-style:preserve-3d;animation:naix-logo-spin 7s linear infinite}
+.cube-face{position:absolute;inset:0;border:1px solid #c4cbd2;background:linear-gradient(135deg,#d8e0e8,#697786 55%,#303b48);opacity:.96}
+.cube-front{transform:translateZ(15px)}
+.cube-back{transform:rotateY(180deg) translateZ(15px);background:#718092}
+.cube-right{transform:rotateY(90deg) translateZ(15px);background:#8b9aaa}
+.cube-left{transform:rotateY(-90deg) translateZ(15px);background:#465363}
+.cube-top{transform:rotateX(90deg) translateZ(15px);background:#edf1f5}
+.cube-bottom{transform:rotateX(-90deg) translateZ(15px);background:#303b48}
+@keyframes naix-logo-spin{from{transform:rotateX(-22deg) rotateY(0deg)}to{transform:rotateX(338deg) rotateY(360deg)}}
+.menu-player-panel{position:absolute;left:34px;top:50%;transform:translateY(-43%);width:180px;display:flex;flex-direction:column;align-items:center;gap:12px;padding:0;background:transparent;border:0;box-shadow:none}
+.player-name-tag{text-align:center;color:#f0f2f5;font-weight:800;font-size:15px;letter-spacing:1px;text-shadow:0 2px 5px #000}
+.character-preview-canvas{display:block;width:180px;height:280px;max-width:100%;background:transparent;border:0;outline:0;box-shadow:none}
+.menu-settings-button{width:100%;max-width:150px}
+.menu-play-panel{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);width:min(390px,34vw);min-width:290px;display:flex;flex-direction:column;justify-content:center;gap:17px;padding:0;background:transparent;border:0;box-shadow:none;text-align:center}
+.menu-main-actions{display:flex;justify-content:center;gap:12px}
+.play-world-button,.menu-world-button{width:145px;min-height:54px;font-size:14px;font-weight:900;letter-spacing:2px}
+.play-world-button:disabled{opacity:.42;cursor:not-allowed}
+.selected-world-details{min-height:74px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:4px;background:transparent;border:0;box-shadow:none;text-align:center}
+.selected-world-details strong{font-size:14px}.selected-world-details span{color:#a2acb9;font-size:11px}
+.no-selection-icon{color:#8290a2;font-size:22px}
+.selected-world-thumb{width:100%;max-width:180px;height:75px;border-radius:3px;background-size:cover;background-position:center}
+.world-drop-zone{min-height:90px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:10px;border:1px dashed #667486;border-radius:4px;color:#e0e5ec;background:rgba(20,25,32,.34);text-align:center;outline:none}
+.world-drop-zone.drag-over{border-color:#d1dfef;background:rgba(70,90,112,.25)}
+.drop-icon{font-size:22px;color:#b3c6df}.world-drop-zone strong{font-size:12px}.world-drop-zone small,.play-hint{color:#aab4c1;font-size:10px;line-height:1.5}
+.play-hint{text-align:center}
+.menu-worlds-panel{position:absolute;right:28px;top:50%;transform:translateY(-40%);width:min(270px,22vw);min-width:220px;display:flex;flex-direction:column;padding:0;background:transparent;border:0;box-shadow:none}
+.panel-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#aab4c1;font-size:10px;font-weight:800;letter-spacing:1.7px;margin-bottom:12px}
+.panel-count{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 6px;border-radius:12px;background:#303844;color:#d3dbe5}
+.world-list{display:flex;flex-direction:column;gap:7px;max-height:270px;overflow:auto;padding:0 2px 4px}
+.empty-worlds{padding:12px 4px;text-align:left;color:#9aa4b1;font-size:11px;line-height:1.6;border:0;background:transparent}
+.empty-worlds.error{color:#ff9999}
+.world-card{display:flex;align-items:center;gap:9px;min-width:0;padding:6px 2px;border:0;border-bottom:1px solid rgba(150,165,185,.18);border-radius:0;background:transparent;cursor:grab}
+.world-card:hover,.world-card.selected{border-color:rgba(180,205,235,.5);background:rgba(255,255,255,.04)}
+.world-card:active{cursor:grabbing}
+.world-card-thumb{display:flex;align-items:center;justify-content:center;width:38px;height:38px;flex:0 0 38px;border-radius:3px;background-color:#35404d;background-size:cover;background-position:center;color:#b3bfce;font-size:20px}
+.world-card-info{min-width:0;flex:1;display:flex;flex-direction:column;gap:4px}
+.world-card-info strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.world-card-info small{color:#a1adbb;font-size:9px}
+.world-card-actions{display:flex;gap:6px}
+.world-card-actions button,.backup-import-button{border:0;background:transparent;color:#bac5d3;padding:3px 0;font:600 10px var(--font);cursor:pointer}
+.world-card-actions button:hover,.backup-import-button:hover{color:#fff}
+.world-card-actions .delete-world{color:#e6a0a0}
+.backup-panel{margin-top:18px;padding-top:0;border:0}
+.backup-export-button{width:100%;max-width:180px;margin:0 0 8px;padding:8px 10px;font-size:10px}
+.backup-drop-label{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:9px 2px;border:1px dashed #667486;border-radius:4px;background:rgba(20,25,32,.25);cursor:pointer;text-align:left}
+.backup-drop-label:hover{border-color:#b6c9df}
+.upload-symbol{font-size:18px;color:#b3c6df;line-height:1}
+.backup-drop-label strong{font-size:10px}.backup-drop-label small,.backup-status{color:#9aa5b3;font-size:9px;line-height:1.5}
+.backup-status{margin-top:6px;overflow-wrap:anywhere}
+@media(max-width:850px){
+ .menu-screen{min-height:100%;height:auto;overflow:auto;padding:145px 18px 24px}
+ .menu-shell{height:auto;min-height:0;display:flex;flex-direction:column;align-items:center;gap:20px}
+ .menu-version{top:12px;left:12px}.menu-socials{top:17px;right:12px;gap:10px}.menu-socials a{font-size:9px}
+ .menu-hanging-brand{top:0;width:220px;height:112px}.brand-banner{height:76px;font-size:26px;gap:3px;padding:0 10px;letter-spacing:2px}
+ .logo-cube{width:22px;height:22px;flex-basis:22px}.cube-front{transform:translateZ(11px)}.cube-back{transform:rotateY(180deg) translateZ(11px)}.cube-right{transform:rotateY(90deg) translateZ(11px)}.cube-left{transform:rotateY(-90deg) translateZ(11px)}.cube-top{transform:rotateX(90deg) translateZ(11px)}.cube-bottom{transform:rotateX(-90deg) translateZ(11px)}
+ .menu-player-panel,.menu-play-panel,.menu-worlds-panel{position:relative;top:auto;left:auto;right:auto;transform:none;width:min(100%,420px);min-width:0}
+ .menu-player-panel{order:1}.menu-play-panel{order:2}.menu-worlds-panel{order:3}
+ .character-preview-canvas{width:150px;height:190px}
+ .menu-main-actions{justify-content:center}.selected-world-details{min-height:60px}
+}
+@media(max-width:480px){.menu-screen{padding:130px 14px 22px}.menu-version{top:8px;left:8px;padding:5px 7px;font-size:9px}.menu-socials{top:12px;right:8px;gap:7px}.menu-socials a{font-size:8px;letter-spacing:.7px}.menu-hanging-brand{width:190px}.brand-banner{font-size:22px}.menu-main-actions{gap:8px}.play-world-button,.menu-world-button{width:130px}.menu-player-panel{gap:6px}}
+@media(prefers-reduced-motion:reduce){.logo-cube{animation:none}}
