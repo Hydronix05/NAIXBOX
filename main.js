@@ -1,5 +1,6 @@
 
 import { settings, keybinds, mouseBinds, prefs, saveSettings, hasBinding } from "./settings.js";
+import * as THREE from "./three.module.js";
 import { BLOCK, BLOCK_DEFINITIONS, getBlockDef } from "./blocks.js";
 
 const ITEM = Object.freeze({ STICK: 100, WOOD_PICKAXE: 101, WOOD_AXE: 102, WOOD_SWORD: 103, WOOD_SHOVEL: 104, WOOD_HOE: 105, STONE_PICKAXE: 111, STONE_AXE: 112, STONE_SWORD: 113, STONE_SHOVEL: 114, STONE_HOE: 115 });
@@ -25,22 +26,17 @@ import { WorldStorage, makeWorldId, downloadWorldBackup, readWorldBackup } from 
 window.__setLabel("Module started");
 window.__setProgress(5);
 
-try {
-  window.__setLabel("Loading Three.js");
-  window.__setProgress(10);
-  let THREE;
-  try {
-    THREE = await import("./three.module.js");
-    if (!THREE || typeof THREE.Scene !== "function" || typeof THREE.WebGLRenderer !== "function") {
-      throw new Error("three.module.js is empty or incomplete. Paste the complete Three.js 0.160.0 ES module into this file.");
-    }
-    window.__setLabel("Three.js loaded");
-    window.__setProgress(20);
-  } catch (e) {
-    window.__showError("three-import", e);
-    throw e;
-  }
+window.__setLabel("Loading Three.js");
+window.__setProgress(10);
+if (!THREE || typeof THREE.Scene !== "function" || typeof THREE.WebGLRenderer !== "function") {
+  const error = new Error("three.module.js is empty or incomplete. Paste the complete Three.js 0.160.0 ES module into this file.");
+  window.__showError("three-import", error);
+  throw error;
+}
+window.__setLabel("Three.js loaded");
+window.__setProgress(20);
 
+try {
   // Persistent gameplay preferences and key bindings are provided by settings.js.
 
 
