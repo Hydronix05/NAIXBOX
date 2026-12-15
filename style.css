@@ -1136,3 +1136,141 @@ html, body {
   #hud .touch-btn.break-btn { bottom:calc(env(safe-area-inset-bottom) + 126px); }
   #hud .touch-btn.place-btn { bottom:calc(env(safe-area-inset-bottom) + 64px); }
 }
+
+
+/* NAIXBOX — refreshed world creation dialog */
+.create-world-backdrop {
+  position:fixed !important;
+  inset:0 !important;
+  z-index:11000 !important;
+  padding:18px;
+  background:rgba(5,8,12,.82);
+  backdrop-filter:blur(9px);
+  -webkit-backdrop-filter:blur(9px);
+}
+.create-world-panel {
+  box-sizing:border-box;
+  width:min(520px,100%);
+  max-height:min( min(760px, calc(100dvh - 36px)), 760px);
+  overflow:auto;
+  padding:0;
+  border:1px solid #394452;
+  border-radius:16px;
+  background:linear-gradient(155deg,#202731 0%,#151a21 58%,#12161c 100%);
+  box-shadow:0 28px 90px rgba(0,0,0,.62),inset 0 1px rgba(255,255,255,.045);
+}
+.create-world-heading {
+  display:flex;
+  align-items:center;
+  gap:15px;
+  padding:25px 26px 22px;
+  border-bottom:1px solid rgba(175,190,210,.13);
+  background:radial-gradient(ellipse at 8% 0%,rgba(100,137,184,.16),transparent 65%);
+}
+.create-world-mark {
+  display:grid;
+  place-items:center;
+  flex:0 0 48px;
+  width:48px;
+  height:48px;
+  border:1px solid rgba(212,179,111,.38);
+  border-radius:13px;
+  color:#e1c487;
+  background:rgba(212,179,111,.09);
+  font-size:28px;
+  font-weight:400;
+}
+.create-world-kicker {
+  color:#d4b36f;
+  font-size:9px;
+  font-weight:900;
+  letter-spacing:2px;
+}
+.create-world-heading h2 {
+  margin:5px 0 4px;
+  color:#f3f5f8;
+  font-size:23px;
+  line-height:1.15;
+  letter-spacing:-.5px;
+}
+.create-world-heading p {
+  margin:0;
+  color:#9ba6b4;
+  font-size:11px;
+  line-height:1.5;
+}
+.create-world-form { padding:5px 26px 20px; }
+.create-world-panel .modal-field { margin:19px 0 0; gap:8px; color:#c2cad5; }
+.create-world-panel .modal-field > span {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  color:#aeb9c7;
+  font-size:9px;
+  font-weight:900;
+  letter-spacing:1.5px;
+}
+.create-world-panel .modal-field > span em {
+  color:#738092;
+  font-size:8px;
+  font-style:normal;
+  letter-spacing:1px;
+}
+.create-world-panel .modal-field input,
+.create-world-panel .modal-field select {
+  box-sizing:border-box;
+  min-height:48px;
+  padding:0 14px;
+  border:1px solid #3a4655;
+  border-radius:9px;
+  color:#f0f3f7;
+  background:#11171f;
+  font:13px var(--font);
+  transition:border-color .15s,box-shadow .15s,background .15s;
+}
+.create-world-panel .modal-field input::placeholder { color:#687586; }
+.create-world-panel .modal-field input:focus,
+.create-world-panel .modal-field select:focus {
+  border-color:#8aa9d1;
+  outline:none;
+  background:#151e29;
+  box-shadow:0 0 0 3px rgba(110,151,204,.13);
+}
+.create-world-panel .modal-field small {
+  color:#7f8b9b;
+  font-size:10px;
+  line-height:1.5;
+}
+.create-world-footer {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  padding:16px 26px 20px;
+  border-top:1px solid rgba(175,190,210,.13);
+  background:rgba(8,12,17,.22);
+}
+.create-world-note {
+  color:#8290a0;
+  font-size:9px;
+  white-space:nowrap;
+}
+.create-world-note span { color:#d4b36f; margin-right:5px; }
+.create-world-footer .modal-actions { margin:0; }
+.create-world-footer .btn { min-height:42px; padding:0 17px; border-radius:8px; }
+.create-world-footer #create-world-confirm { font-weight:800; }
+.menu-world-button { border-color:rgba(212,179,111,.5); color:#e5d0a5; }
+.menu-world-button:hover { background:rgba(212,179,111,.1); }
+@media(max-width:520px) {
+  .create-world-backdrop { padding:12px; }
+  .create-world-panel { max-height:calc(100dvh - 24px); border-radius:13px; }
+  .create-world-heading { padding:20px 18px 17px; gap:12px; }
+  .create-world-mark { width:42px; height:42px; flex-basis:42px; }
+  .create-world-heading h2 { font-size:20px; }
+  .create-world-form { padding:2px 18px 18px; }
+  .create-world-panel .modal-field { margin-top:16px; }
+  .create-world-footer { align-items:stretch; flex-direction:column; padding:14px 18px 18px; }
+  .create-world-note { white-space:normal; }
+  .create-world-footer .modal-actions { width:100%; }
+  .create-world-footer .modal-actions .btn { flex:1; }
+}
