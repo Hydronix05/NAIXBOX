@@ -2625,9 +2625,6 @@ try {
 
     setState(next) {
       this.state = next;
-      // The menu has its own CSS background. Hide the gameplay WebGL canvas
-      // while the menu is open so the game's blue sky cannot bleed through.
-      if (this.el.canvas) this.el.canvas.style.visibility = next === STATES.MENU ? "hidden" : "visible";
       if (next !== STATES.PLAYING && this.el.gameNametag) this.el.gameNametag.style.display = "none";
       if (this.el.loadingScreen) this.el.loadingScreen.classList.toggle("hidden", next !== STATES.LOADING);
       if (this.el.menuScreen) this.el.menuScreen.classList.toggle("hidden", next !== STATES.MENU);
