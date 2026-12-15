@@ -2627,7 +2627,23 @@ try {
       this.state = next;
       if (next !== STATES.PLAYING && this.el.gameNametag) this.el.gameNametag.style.display = "none";
       if (this.el.loadingScreen) this.el.loadingScreen.classList.toggle("hidden", next !== STATES.LOADING);
-      if (this.el.menuScreen) this.el.menuScreen.classList.toggle("hidden", next !== STATES.MENU);
+      if (this.el.menuScreen) {
+        const showMenu = next === STATES.MENU;
+        this.el.menuScreen.classList.toggle("hidden", !showMenu);
+        // Keep the menu's visibility explicit so stale/legacy CSS cannot leave
+        // the WebGL canvas as the only visible layer on startup.
+        if (showMenu) {
+          this.el.menuScreen.style.setProperty("display", "flex", "important");
+          this.el.menuScreen.style.setProperty("visibility", "visible", "important");
+          this.el.menuScreen.style.setProperty("opacity", "1", "important");
+          this.el.menuScreen.style.setProperty("z-index", "100", "important");
+        } else {
+          this.el.menuScreen.style.removeProperty("display");
+          this.el.menuScreen.style.removeProperty("visibility");
+          this.el.menuScreen.style.removeProperty("opacity");
+          this.el.menuScreen.style.removeProperty("z-index");
+        }
+      }
       if (this.el.hud) this.el.hud.classList.toggle("hidden", next !== STATES.PLAYING && next !== STATES.PAUSED);
       if (this.el.errorOverlay) this.el.errorOverlay.classList.toggle("hidden", next !== STATES.ERROR);
       if (this.el.stateLabel) this.el.stateLabel.textContent = next === STATES.PLAYING ? (this.mode === "creative" ? "Creative" : "Survival") : next.charAt(0).toUpperCase() + next.slice(1);
