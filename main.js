@@ -2150,18 +2150,34 @@ try {
       this._saveTimer = setTimeout(() => this.saveCurrentWorld(false), 1300);
     },
     async exportCurrentWorld() {
-      if (!this.currentWorldId) { this.el.worldStorageStatus.textContent = "Open a saved world before exporting."; return; }
-      const record = await this.captureWorldRecord(true);
-      if (!record) { this.el.worldStorageStatus.textContent = "Could not prepare this world backup."; return; }
+      const worldId = this.selectedWorldId || this.currentWorldId;
+      if (!worldId) {
+        this.el.backupStatus.textContent = "Select a saved world first, then export it.";
+        return;
+      }
+
       try {
-        await WorldStorage.put(record);
-        this.hasUnsavedChanges = false;
+        // If the selected world is currently open, capture its live state so the
+        // package includes unsaved progress. Otherwise export its saved snapshot.
+        const record = worldId === this.currentWorldId
+          ? await this.captureWorldRecord(true)
+          : await WorldStorage.get(worldId);
+
+        if (!record) {
+          this.el.backupStatus.textContent = "Could not prepare this world for export.";
+          return;
+        }
+
+        // Persist the latest live snapshot before creating the portable copy.
+        if (worldId === this.currentWorldId) {
+          await WorldStorage.put(record);
+          this.hasUnsavedChanges = false;
+        }
+
         downloadNPack(record);
-        this.el.worldStorageStatus.textContent = "Saved locally and exported a portable backup.";
+        this.el.backupStatus.textContent = 'Exported "' + (record.name || "World") + '" as an independent .npack copy.';
       } catch (error) {
-        downloadNPack(record);
-        this.hasUnsavedChanges = true;
-        this.el.worldStorageStatus.textContent = "Backup downloaded, but local save failed: " + (error.message || error);
+        this.el.backupStatus.textContent = "World export failed: " + (error.message || error);
       }
     },
     async playSelectedWorld() {
