@@ -60,13 +60,20 @@ export function makeWorldId() {
   return "world-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12);
 }
 
-export function downloadWorldBackup(world) {
-  const payload = { format: "NAIXBOX_WORLD", formatVersion: 1, exportedAt: Date.now(), world };
-  const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
+export function downloadNPack(world) {
+  // Serialize a detached snapshot so later gameplay changes cannot mutate the export.
+  const snapshot = JSON.parse(JSON.stringify(world));
+  const payload = {
+    format: "NAIXPACK",
+    formatVersion: 1,
+    exportedAt: Date.now(),
+    world: snapshot
+  };
+  const blob = new Blob([JSON.stringify(payload)], { type: "application/x-naixpack" });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = (world.name || "naixbox-world").replace(/[^a-z0-9-_]+/gi, "-").slice(0, 48) + ".naixworld";
+  anchor.download = (world.name || "naixbox-world").replace(/[^a-z0-9-_]+/gi, "-").slice(0, 48) + ".npack";
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
@@ -77,8 +84,8 @@ export async function readWorldBackup(file) {
   if (!file) throw new Error("Choose a backup file first.");
   if (file.size > 64 * 1024 * 1024) throw new Error("This backup is larger than the 64 MB safety limit.");
   const payload = JSON.parse(await file.text());
-  if (!payload || payload.format !== "NAIXBOX_WORLD" || payload.formatVersion !== 1 || !payload.world) {
-    throw new Error("This is not a supported NAIXBOX world backup.");
+  if (!payload || !["NAIXBOX_WORLD", "NAIXPACK"].includes(payload.format) || payload.formatVersion !== 1 || !payload.world) {
+    throw new Error("This is not a supported NAIXBOX world package.");
   }
   const w = payload.world;
   if (typeof w.id !== "string" || !w.id || !Number.isFinite(Number(w.seed)) || !Array.isArray(w.blocks)) {
