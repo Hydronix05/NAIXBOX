@@ -639,7 +639,7 @@ try {
       if (player.flying) {
         player.velocityY = (intent.jump ? settings.player.flySpeed : 0) - (intent.crouch ? settings.player.flySpeed : 0);
       } else {
-        if (intent.jumpPressed && player.onGround) { player.velocityY = this.jumpStrength; player.onGround = false; }
+        if (intent.jump && player.onGround) { player.velocityY = this.jumpStrength; player.onGround = false; }
         if (intent.autoJump && player.onGround && (Math.abs(player._pendingDX) + Math.abs(player._pendingDZ)) > 0.001 && this._hasLowObstacle(player, player._pendingDX, player._pendingDZ)) {
           player.velocityY = this.jumpStrength; player.onGround = false;
         }
@@ -819,6 +819,7 @@ try {
       this._touchMoveX = 0;
       this._touchMoveZ = 0;
       this._jumpHeld = false;
+      this._zoomHeld = false;
       this._jumpPressed = false;
       this._lastJumpAt = 0;
       this._flightToggle = false;
@@ -835,12 +836,14 @@ try {
       this._onKeyDown = function (e) {
         if (e.code === "Escape") {
           e.preventDefault();
-          if (window.__naixbox && window.__naixbox.game) window.__naixbox.game.handleEscape();
+          // Pointer lock consumes Escape to release the pointer. The pointerlockchange handler opens Settings.
+          if (!self.pointerLocked && window.__naixbox && window.__naixbox.game) window.__naixbox.game.handleEscape();
           return;
         }
         if (!self.enabled) return;
         const wasDown = self.keys.has(e.code);
         self.keys.add(e.code);
+        if (e.code === "KeyV") self._zoomHeld = true;
         if (!wasDown) {
           if (hasBinding("cameraCycle", e.code)) self._cameraCycle = true;
           if (hasBinding("primaryAction", e.code)) self._breakHeld = true;
@@ -860,7 +863,10 @@ try {
         if (["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Tab"].indexOf(e.code) >= 0) e.preventDefault();
       };
       this._onKeyUp = function (e) {
+        // Key releases during Settings are intentionally ignored: held inputs remain latched on resume.
+        if (!self.enabled) return;
         self.keys.delete(e.code);
+        if (e.code === "KeyV") self._zoomHeld = false;
         if (hasBinding("primaryAction", e.code)) self._breakHeld = false;
       };
 
@@ -878,7 +884,11 @@ try {
       this._onContextMenu = function (e) { if (self.pointerLocked) e.preventDefault(); };
       this._onPointerLockChange = function () {
         self.pointerLocked = document.pointerLockElement === self.canvas;
-        if (!self.pointerLocked) self.keys.clear();
+        // Escape exits pointer lock at browser level; open Settings on that first press.
+        if (!self.pointerLocked && self.enabled && window.__naixbox && window.__naixbox.game &&
+            window.__naixbox.game.state === STATES.PLAYING) {
+          window.__naixbox.game.handleEscape();
+        }
       };
       this._onCanvasClick = function (e) {
         if (!self.enabled) return;
@@ -1033,7 +1043,8 @@ try {
     setEnabled(v) {
       this.enabled = v;
       if (!v) {
-        this.keys.clear();
+        if (!this._preserveKeysOnDisable) this.keys.clear();
+        this._preserveKeysOnDisable = false;
         this._lookDX = 0; this._lookDY = 0;
         this._breakRequested = false; this._placeRequested = false;
         this._slotSelect = null;
@@ -1064,9 +1075,10 @@ try {
       const ldx = this._lookDX, ldy = this._lookDY;
       const br = this._breakHeld, pl = this._placeRequested, ss = this._slotSelect;
       const jumpPressed = this._jumpPressed, flightToggle = this._flightToggle, cameraCycle = this._cameraCycle;
+      const zoom = this._zoomHeld || this.keys.has("KeyV");
       this._lookDX = 0; this._lookDY = 0; this._jumpPressed = false; this._flightToggle = false;
       this._placeRequested = false; this._slotSelect = null; this._cameraCycle = false;
-      return { moveX, moveZ, jump, jumpPressed, flightToggle, cameraCycle, sprint, crouch, autoJump: prefs.autoJumpEnabled, mode: mode, lookDeltaX: ldx, lookDeltaY: ldy, breakHeld: br, placeRequested: pl, slotSelect: ss, aimPoint: this._aimPoint };
+      return { moveX, moveZ, jump, jumpPressed, flightToggle, cameraCycle, sprint, crouch, zoom, autoJump: prefs.autoJumpEnabled, mode: mode, lookDeltaX: ldx, lookDeltaY: ldy, breakHeld: br, placeRequested: pl, slotSelect: ss, aimPoint: this._aimPoint };
     }
   }
 
@@ -1778,7 +1790,11 @@ try {
       if (this.el.settingsBackdrop.classList.contains("hidden")) {
         this._settingsReturnState = this.state;
         if (this.state === STATES.PLAYING) this.setState(STATES.PAUSED);
-        if (this.input) this.input.setEnabled(false);
+        if (this.input) {
+          // Preserve keys through the Settings pause; key-up events are ignored while disabled.
+          this.input._preserveKeysOnDisable = true;
+          this.input.setEnabled(false);
+        }
       }
       this.el.settingsContext.textContent = this._settingsReturnState === STATES.MENU ? "MAIN MENU" : "PAUSED";
       this.el.settingsResume.textContent = this._settingsReturnState === STATES.MENU ? "Back to main menu" : "Resume game";
@@ -2649,6 +2665,13 @@ try {
       if (this.state === STATES.PLAYING && this.player && !this._inventoryOpen) {
         const intent = this.input.consumeIntent(this.mode);
         if (intent.cameraCycle) { this.cameraController.cycle(); this.updateCrosshairVisibility(); }
+        if (this.engine && this.engine.camera) {
+          const targetFov = intent.zoom ? 32 : settings.graphics.fov;
+          if (Math.abs(this.engine.camera.fov - targetFov) > 0.05) {
+            this.engine.camera.fov += (targetFov - this.engine.camera.fov) * Math.min(1, dt * 14);
+            this.engine.camera.updateProjectionMatrix();
+          }
+        }
         if (intent.slotSelect !== null) this.inventory.selectSlot(intent.slotSelect);
         this.player.update(dt, intent);
         const tracked = this._lastTrackedPosition;
