@@ -2159,7 +2159,7 @@ try {
         downloadNPack(record);
         this.el.worldStorageStatus.textContent = "Saved locally and exported a portable backup.";
       } catch (error) {
-        downloadWorldBackup(record);
+        downloadNPack(record);
         this.hasUnsavedChanges = true;
         this.el.worldStorageStatus.textContent = "Backup downloaded, but local save failed: " + (error.message || error);
       }
