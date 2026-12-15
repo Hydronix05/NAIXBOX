@@ -1,12 +1,12 @@
 {
   "id": "./",
-  "name": "NAIXBOX \u2014 A World of Your Own",
+  "name": "NAIXBOX — A World of Your Own",
   "short_name": "NAIXBOX",
   "description": "A lightweight voxel sandbox. Create worlds, build, explore, and keep your saves on this device.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "any",
+  "orientation": "landscape",
   "background_color": "#17191d",
   "theme_color": "#17191d",
   "icons": [
