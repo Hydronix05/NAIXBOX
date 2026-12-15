@@ -70,6 +70,7 @@
           <summary>WORLD SHARING</summary>
           <div class="world-share-tools">
             <button id="export-world-button" class="btn backup-export-button" type="button" disabled>↓ Generate World Code</button>
+            <button id="download-world-backup-button" class="btn world-share-action" type="button">↓ Download .NPACK File</button>
             <label class="share-code-label" for="world-export-code">WORLD SHARE CODE</label>
             <textarea id="world-export-code" class="world-share-textarea" rows="5" readonly placeholder="Select a world and generate its share code."></textarea>
             <button id="copy-world-code-button" class="btn world-share-action" type="button" disabled>Copy code</button>
@@ -162,6 +163,35 @@
 
   <div id="held-item" class="held-item"></div>
 
+
+
+
+  <div id="create-world-modal" class="modal-backdrop hidden">
+    <div class="modal-panel">
+      <div class="settings-head"><span>CREATE NEW WORLD</span></div>
+      <label class="modal-field"><span>World name</span><input id="create-world-name" type="text" maxlength="40" placeholder="My World" value="My World"></label>
+      <label class="modal-field"><span>Game mode</span><select id="create-world-mode"><option value="survival">Survival</option><option value="creative">Creative</option></select></label>
+      <label class="modal-field"><span>World seed</span><input id="create-world-seed" type="text" inputmode="numeric" placeholder="Random seed"></label>
+      <div class="modal-actions"><button id="create-world-cancel" class="btn" type="button">Cancel</button><button id="create-world-confirm" class="btn btn-primary" type="button">Create World</button></div>
+    </div>
+  </div>
+  <div id="world-conflict-modal" class="modal-backdrop hidden">
+    <div class="modal-panel">
+      <div class="settings-head"><span>WORLD ID MATCH</span></div>
+      <p id="world-conflict-text" class="mode-hint">This backup matches a world already saved on this device.</p>
+      <div class="modal-actions conflict-actions"><button id="conflict-keep-local" class="btn" type="button">Keep Local</button><button id="conflict-use-backup" class="btn btn-primary" type="button">Use Backup</button></div>
+      <button id="conflict-cancel" class="btn conflict-cancel" type="button">Cancel</button>
+    </div>
+  </div>
+
+  <div id="error-overlay" class="screen hidden">
+    <div class="screen-inner">
+      <div class="brand">NAIXBOX</div>
+      <div id="error-text" class="error-text">An error occurred.</div>
+    </div>
+  </div>
+</div>
+
   <div id="settings-backdrop" class="settings-backdrop hidden">
     <div class="settings-panel">
       <div class="settings-head"><span>SETTINGS</span><span id="settings-context" class="mode-hint"></span></div>
@@ -219,33 +249,6 @@
       <div class="settings-actions"><button id="settings-close" class="btn btn-primary" type="button">Done</button></div>
     </div>
   </div>
-
-
-  <div id="create-world-modal" class="modal-backdrop hidden">
-    <div class="modal-panel">
-      <div class="settings-head"><span>CREATE NEW WORLD</span></div>
-      <label class="modal-field"><span>World name</span><input id="create-world-name" type="text" maxlength="40" placeholder="My World" value="My World"></label>
-      <label class="modal-field"><span>Game mode</span><select id="create-world-mode"><option value="survival">Survival</option><option value="creative">Creative</option></select></label>
-      <label class="modal-field"><span>World seed</span><input id="create-world-seed" type="text" inputmode="numeric" placeholder="Random seed"></label>
-      <div class="modal-actions"><button id="create-world-cancel" class="btn" type="button">Cancel</button><button id="create-world-confirm" class="btn btn-primary" type="button">Create World</button></div>
-    </div>
-  </div>
-  <div id="world-conflict-modal" class="modal-backdrop hidden">
-    <div class="modal-panel">
-      <div class="settings-head"><span>WORLD ID MATCH</span></div>
-      <p id="world-conflict-text" class="mode-hint">This backup matches a world already saved on this device.</p>
-      <div class="modal-actions conflict-actions"><button id="conflict-keep-local" class="btn" type="button">Keep Local</button><button id="conflict-use-backup" class="btn btn-primary" type="button">Use Backup</button></div>
-      <button id="conflict-cancel" class="btn conflict-cancel" type="button">Cancel</button>
-    </div>
-  </div>
-
-  <div id="error-overlay" class="screen hidden">
-    <div class="screen-inner">
-      <div class="brand">NAIXBOX</div>
-      <div id="error-text" class="error-text">An error occurred.</div>
-    </div>
-  </div>
-</div>
 
 <script>
 window.__naixbox_errors = [];
