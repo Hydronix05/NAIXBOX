@@ -61,7 +61,7 @@
       <main class="menu-play-panel">
         <div class="menu-main-actions">
           <button id="play-world-button" class="btn btn-primary play-world-button" type="button" disabled><span class="icon icon-play"></span><span>PLAY</span></button>
-          <button id="create-world-button" class="btn menu-world-button" type="button">WORLD</button>
+          <button id="create-world-button" class="btn menu-world-button" type="button">＋ NEW WORLD</button>
         </div>
         <div id="selected-world-details" class="selected-world-details"><div class="no-selection-icon">▣</div><strong>Select a world</strong><span>Choose a world from your list or load a backup.</span></div>
         <div id="world-drop-zone" class="world-drop-zone" tabindex="0"><span class="drop-icon">＋</span><strong>Load / Import World</strong><small>Drop a world backup here or use the import panel.</small></div>
@@ -165,14 +165,47 @@
 
 
 
-  <div id="create-world-modal" class="modal-backdrop hidden">
-    <div class="modal-panel">
-      <div class="settings-head"><span>CREATE NEW WORLD</span></div>
-      <label class="modal-field"><span>World name</span><input id="create-world-name" type="text" maxlength="40" placeholder="My World" value="My World"></label>
-      <label class="modal-field"><span>Game mode</span><select id="create-world-mode"><option value="survival">Survival</option><option value="creative">Creative</option></select></label>
-      <label class="modal-field"><span>World seed</span><input id="create-world-seed" type="text" inputmode="numeric" placeholder="Random seed"></label>
-      <div class="modal-actions"><button id="create-world-cancel" class="btn" type="button">Cancel</button><button id="create-world-confirm" class="btn btn-primary" type="button">Create World</button></div>
-    </div>
+  <div id="create-world-modal" class="modal-backdrop create-world-backdrop hidden">
+    <section class="modal-panel create-world-panel" role="dialog" aria-modal="true" aria-labelledby="create-world-title">
+      <div class="create-world-heading">
+        <div class="create-world-mark" aria-hidden="true">＋</div>
+        <div>
+          <span class="create-world-kicker">WORLD GENERATOR</span>
+          <h2 id="create-world-title">Create a world</h2>
+          <p>Set up a new place to explore and build.</p>
+        </div>
+      </div>
+
+      <div class="create-world-form">
+        <label class="modal-field create-world-name-field">
+          <span>WORLD NAME</span>
+          <input id="create-world-name" type="text" maxlength="40" placeholder="My World" value="My World" autocomplete="off">
+        </label>
+
+        <label class="modal-field create-world-mode-field">
+          <span>GAME MODE</span>
+          <select id="create-world-mode">
+            <option value="survival">Survival — gather, craft and explore</option>
+            <option value="creative">Creative — build without limits</option>
+          </select>
+          <small>Choose how you want to play. You can change this for another world later.</small>
+        </label>
+
+        <label class="modal-field create-world-seed-field">
+          <span>WORLD SEED <em>OPTIONAL</em></span>
+          <input id="create-world-seed" type="text" inputmode="numeric" placeholder="Leave blank for a random world" autocomplete="off">
+          <small>Use a number to generate a repeatable world, or leave it empty for a random seed.</small>
+        </label>
+      </div>
+
+      <div class="create-world-footer">
+        <span class="create-world-note"><span aria-hidden="true">◈</span> Saved on this device</span>
+        <div class="modal-actions">
+          <button id="create-world-cancel" class="btn" type="button">Cancel</button>
+          <button id="create-world-confirm" class="btn btn-primary" type="button"><span aria-hidden="true">＋</span> Create World</button>
+        </div>
+      </div>
+    </section>
   </div>
   <div id="world-conflict-modal" class="modal-backdrop hidden">
     <div class="modal-panel">
