@@ -1060,3 +1060,79 @@ html, body {
   inset: 0;
   z-index: 10000 !important;
 }
+
+
+/* NAIXBOX mobile gameplay HUD — landscape-first, thumb-friendly controls */
+@media (pointer: coarse) {
+  html, body { width:100%; height:100%; overscroll-behavior:none; }
+  #app { width:100%; height:100%; }
+  #hud { position:fixed; inset:0; width:100%; height:100%; overflow:hidden; }
+  #hud .touch-controls { position:absolute; inset:0; display:none; pointer-events:none; z-index:35; }
+  #hud .touch-controls.active { display:block; }
+  #hud .joy-base {
+    position:absolute; left:0; top:0; bottom:auto; right:auto;
+    width:116px; height:116px; border:2px solid rgba(235,241,249,.42);
+    background:rgba(14,18,24,.42); box-shadow:0 5px 22px rgba(0,0,0,.28);
+    backdrop-filter:blur(4px); pointer-events:none; z-index:36;
+  }
+  #hud .joy-knob {
+    width:48px; height:48px; border:2px solid rgba(255,255,255,.8);
+    background:rgba(185,202,222,.62); box-shadow:0 2px 10px rgba(0,0,0,.25);
+  }
+  #hud .touch-btn {
+    position:absolute; display:flex; align-items:center; justify-content:center;
+    width:58px; height:58px; padding:0; border-radius:50%;
+    border:1.5px solid rgba(230,237,247,.58);
+    color:#f4f6f9; background:rgba(20,25,33,.66);
+    box-shadow:0 4px 14px rgba(0,0,0,.32), inset 0 1px rgba(255,255,255,.08);
+    backdrop-filter:blur(5px); font:800 25px/1 var(--font);
+    letter-spacing:0; user-select:none; -webkit-user-select:none;
+    touch-action:none; pointer-events:auto; z-index:38;
+  }
+  #hud .touch-btn.held, #hud .touch-btn:active {
+    color:#fff; background:rgba(74,119,183,.88);
+    border-color:#fff; transform:scale(.96);
+  }
+  #hud .touch-btn.break-btn { right:calc(env(safe-area-inset-right) + 24px); bottom:calc(env(safe-area-inset-bottom) + 142px); }
+  #hud .touch-btn.place-btn { right:calc(env(safe-area-inset-right) + 94px); bottom:calc(env(safe-area-inset-bottom) + 74px); }
+  #hud .touch-btn.jump-btn {
+    right:calc(env(safe-area-inset-right) + 20px); bottom:calc(env(safe-area-inset-bottom) + 28px);
+    width:76px; height:76px; font-size:34px; border-width:2px;
+    background:rgba(55,91,139,.78);
+  }
+  #hud .touch-btn.sprint-btn { right:calc(env(safe-area-inset-right) + 105px); bottom:calc(env(safe-area-inset-bottom) + 166px); width:48px; height:48px; font-size:23px; }
+  #hud .touch-btn.crouch-btn { right:calc(env(safe-area-inset-right) + 105px); bottom:calc(env(safe-area-inset-bottom) + 18px); width:48px; height:48px; font-size:22px; }
+  #hud .touch-btn.camera-btn { top:calc(env(safe-area-inset-top) + 14px); right:calc(env(safe-area-inset-right) + 82px); width:42px; height:42px; font-size:20px; }
+  #hud .touch-btn.settings-btn { top:calc(env(safe-area-inset-top) + 14px); right:calc(env(safe-area-inset-right) + 22px); width:42px; height:42px; border-radius:12px; font-size:20px; }
+  #hud .touch-look-hint {
+    position:absolute; right:calc(env(safe-area-inset-right) + 22px); top:calc(env(safe-area-inset-top) + 66px);
+    color:rgba(240,245,252,.45); font:700 8px/1 var(--font); letter-spacing:1.3px;
+    pointer-events:none; z-index:34;
+  }
+  #hud .hotbar { bottom:calc(env(safe-area-inset-bottom) + 8px); }
+  #hud .stats, #hud .seed-display, #hud .coordinates { font-size:10px; }
+}
+@media (pointer:coarse) and (orientation:portrait) {
+  #hud::after {
+    content:"ROTATE YOUR DEVICE";
+    position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center;
+    padding:24px; color:#f2f4f7; background:rgba(10,13,18,.96);
+    font:900 18px/1.4 var(--font); letter-spacing:2px; text-align:center;
+    pointer-events:none;
+  }
+  #hud::before {
+    content:"↻";
+    position:fixed; z-index:1001; top:calc(50% - 76px); left:50%;
+    transform:translateX(-50%); color:#d4b36f; font:700 44px/1 var(--font);
+    pointer-events:none;
+  }
+}
+@media (pointer:coarse) and (orientation:landscape) {
+  #hud::before, #hud::after { display:none; }
+}
+@media (pointer:coarse) and (max-height:420px) {
+  #hud .touch-btn { width:52px; height:52px; }
+  #hud .touch-btn.jump-btn { width:68px; height:68px; }
+  #hud .touch-btn.break-btn { bottom:calc(env(safe-area-inset-bottom) + 126px); }
+  #hud .touch-btn.place-btn { bottom:calc(env(safe-area-inset-bottom) + 64px); }
+}
