@@ -2013,6 +2013,7 @@ try {
     renderSelectedWorld() {
       const world = this.worlds.find(item => item.id === this.selectedWorldId);
       this.el.playWorld.disabled = !world;
+      if (this.el.exportWorld) this.el.exportWorld.disabled = !world;
       if (!world) {
         this.el.selectedWorldDetails.innerHTML = '<div class="no-selection-icon">▣</div><strong>Select a world</strong><span>Drag a saved world here, or tap one in the list.</span>';
         return;
@@ -2150,7 +2151,7 @@ try {
       this._saveTimer = setTimeout(() => this.saveCurrentWorld(false), 1300);
     },
     async exportCurrentWorld() {
-      const worldId = this.selectedWorldId || this.currentWorldId;
+      const worldId = this.selectedWorldId;
       if (!worldId) {
         this.el.backupStatus.textContent = "Select a saved world first, then export it.";
         return;
