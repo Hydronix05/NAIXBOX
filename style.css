@@ -1274,3 +1274,44 @@ html, body {
   .create-world-footer .modal-actions { width:100%; }
   .create-world-footer .modal-actions .btn { flex:1; }
 }
+
+
+/* One-tap PWA update control */
+.pwa-status-wrap {
+  position:fixed;
+  top:calc(env(safe-area-inset-top) + 8px);
+  right:calc(env(safe-area-inset-right) + 8px);
+  z-index:12000;
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+  gap:7px;
+  max-width:calc(100vw - 16px);
+  pointer-events:none;
+}
+.pwa-status-wrap > * { pointer-events:auto; }
+#pwa-update-button {
+  min-height:32px;
+  padding:0 11px;
+  border:1px solid rgba(212,179,111,.55);
+  border-radius:7px;
+  color:#e5d0a5;
+  background:rgba(19,23,29,.94);
+  box-shadow:0 3px 12px rgba(0,0,0,.28);
+  font:800 9px/1 var(--font);
+  letter-spacing:1px;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+#pwa-update-button:active { background:#34302a; }
+#pwa-update-button:disabled { opacity:.65; cursor:wait; }
+#pwa-install-button {
+  min-height:32px;
+  padding:0 10px;
+  border-radius:7px;
+}
+@media(max-width:540px) {
+  .pwa-status-wrap { top:calc(env(safe-area-inset-top) + 5px); right:calc(env(safe-area-inset-right) + 5px); gap:5px; }
+  #pwa-update-button { min-height:36px; font-size:9px; padding:0 10px; }
+}
