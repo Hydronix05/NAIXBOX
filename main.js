@@ -22,7 +22,7 @@ function itemDefinition(id) { return ITEM_DEFS[Number(id)] || null; }
 function isToolItem(id) { return !!(itemDefinition(id) && itemDefinition(id).type === "tool"); }
 function displayItemName(id) { return itemDefinition(id)?.name || getBlockDef(id).displayName; }
 import { CharacterModel, CharacterPreview } from "./character.js";
-import { WorldStorage, makeWorldId, encodeNPack, readWorldBackup, readWorldBackupText } from "./world-storage.js";
+import { WorldStorage, makeWorldId, encodeNPack, downloadNPack, readWorldBackup, readWorldBackupText } from "./world-storage.js";
 window.__setLabel("Module started");
 window.__setProgress(5);
 
@@ -1544,6 +1544,7 @@ try {
         autosave: document.getElementById("setting-autosave"),
         thumbnails: document.getElementById("setting-thumbnails"),
         exportWorld: document.getElementById("export-world-button"),
+        downloadWorldBackup: document.getElementById("download-world-backup-button"),
         exportWorldCode: document.getElementById("world-export-code"),
         copyWorldCode: document.getElementById("copy-world-code-button"),
         importWorldCode: document.getElementById("world-import-code"),
@@ -1631,6 +1632,7 @@ try {
       this.el.thumbnails.checked = this.thumbnailEnabled;
       this.el.thumbnails.addEventListener("change", function () { self.thumbnailEnabled = self.el.thumbnails.checked; self.saveAppPreferences(); if (!self.thumbnailEnabled) self.removeStoredThumbnails(); });
       this.el.exportWorld.addEventListener("click", function () { self.exportCurrentWorld(); });
+      this.el.downloadWorldBackup.addEventListener("click", function () { self.downloadCurrentWorldBackup(); });
       this.el.copyWorldCode.addEventListener("click", function () { self.copyWorldShareCode(); });
       this.el.importWorldCodeButton.addEventListener("click", function () { self.importWorldFromCode(); });
       this.el.playerNameInput.value = this.playerName;
@@ -2158,6 +2160,27 @@ try {
       this.hasUnsavedChanges = true;
       if (this._saveTimer) clearTimeout(this._saveTimer);
       this._saveTimer = setTimeout(() => this.saveCurrentWorld(false), 1300);
+    },
+    async downloadCurrentWorldBackup() {
+      const worldId = this.selectedWorldId;
+      if (!worldId) {
+        this.el.worldCodeStatus.textContent = "Select a saved world first, then download its .npack backup.";
+        return;
+      }
+      try {
+        const record = worldId === this.currentWorldId
+          ? await this.captureWorldRecord(true)
+          : await WorldStorage.get(worldId);
+        if (!record) throw new Error("Could not prepare this world for backup.");
+        if (worldId === this.currentWorldId) {
+          await WorldStorage.put(record);
+          this.hasUnsavedChanges = false;
+        }
+        downloadNPack(record);
+        this.el.worldCodeStatus.textContent = 'Downloaded .npack backup for "' + (record.name || "World") + '".';
+      } catch (error) {
+        this.el.worldCodeStatus.textContent = "Backup download failed: " + (error.message || error);
+      }
     },
     async exportCurrentWorld() {
       const worldId = this.selectedWorldId;
