@@ -66,6 +66,7 @@
         <div id="selected-world-details" class="selected-world-details"><div class="no-selection-icon">▣</div><strong>Select a world</strong><span>Choose a world from your list or load a backup.</span></div>
         <div id="world-drop-zone" class="world-drop-zone" tabindex="0"><span class="drop-icon">＋</span><strong>Load / Import World</strong><small>Drop a world backup here or use the import panel.</small></div>
         <div class="play-hint">Your selected world's game mode is used automatically.</div>
+        <button id="export-world-button" class="btn backup-export-button" type="button" disabled>↓ Export .NPACK</button>
       </main>
 
       <section class="menu-worlds-panel">
@@ -73,7 +74,6 @@
         <div id="world-list" class="world-list"><div class="empty-worlds">No worlds yet. Create your first world.</div></div>
         <div class="backup-panel">
           <div class="panel-heading">WORLD BACKUPS</div>
-          <button id="export-world-button" class="btn backup-export-button" type="button">↓ Export .NPACK</button>
           <label class="backup-drop-label" for="backup-file-input"><span class="upload-symbol">↑</span><strong>Import World Backup</strong><small>Choose a .npack world copy or legacy backup.</small></label>
           <input id="backup-file-input" type="file" accept=".npack,.naixworld,.json,application/json" hidden>
           <div id="backup-status" class="backup-status">No backup uploaded.</div>
