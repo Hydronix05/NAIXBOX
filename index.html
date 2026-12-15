@@ -105,17 +105,16 @@
     <div id="hotbar" class="hotbar"></div>
     <div id="block-label" class="block-label"></div>
 
-    <div id="touch-controls" class="touch-controls">
-      <div id="joy-base" class="joy-base">
-        <div id="joy-knob" class="joy-knob"></div>
-      </div>
-      <div id="touch-break" class="touch-btn break-btn">BREAK</div>
-      <div id="touch-place" class="touch-btn place-btn">PLACE</div>
-      <div id="touch-jump" class="touch-btn jump-btn">JUMP</div>
-      <div id="touch-sprint" class="touch-btn sprint-btn">SPRINT</div>
-      <div id="touch-crouch" class="touch-btn crouch-btn">CROUCH</div>
-      <div id="touch-camera" class="touch-btn camera-btn">CAM</div>
-      <div id="touch-settings" class="touch-btn settings-btn">MENU</div>
+    <div id="touch-controls" class="touch-controls" aria-label="Mobile game controls">
+      <div id="joy-base" class="joy-base" aria-hidden="true"><div id="joy-knob" class="joy-knob"></div></div>
+      <div class="touch-look-hint" aria-hidden="true">DRAG TO LOOK</div>
+      <button id="touch-break" class="touch-btn break-btn" type="button" aria-label="Break block" title="Break">⛏</button>
+      <button id="touch-place" class="touch-btn place-btn" type="button" aria-label="Place block" title="Place">▣</button>
+      <button id="touch-jump" class="touch-btn jump-btn" type="button" aria-label="Jump" title="Jump">↑</button>
+      <button id="touch-sprint" class="touch-btn sprint-btn" type="button" aria-label="Sprint" title="Sprint">»</button>
+      <button id="touch-crouch" class="touch-btn crouch-btn" type="button" aria-label="Crouch" title="Crouch">↓</button>
+      <button id="touch-camera" class="touch-btn camera-btn" type="button" aria-label="Change camera" title="Change camera">◉</button>
+      <button id="touch-settings" class="touch-btn settings-btn" type="button" aria-label="Open menu" title="Menu">Ⅱ</button>
     </div>
   </div>
 
