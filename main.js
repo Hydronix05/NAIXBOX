@@ -22,7 +22,7 @@ function itemDefinition(id) { return ITEM_DEFS[Number(id)] || null; }
 function isToolItem(id) { return !!(itemDefinition(id) && itemDefinition(id).type === "tool"); }
 function displayItemName(id) { return itemDefinition(id)?.name || getBlockDef(id).displayName; }
 import { CharacterModel, CharacterPreview } from "./character.js";
-import { WorldStorage, makeWorldId, downloadWorldBackup, readWorldBackup } from "./world-storage.js";
+import { WorldStorage, makeWorldId, downloadNPack, readWorldBackup } from "./world-storage.js";
 window.__setLabel("Module started");
 window.__setProgress(5);
 
@@ -2064,16 +2064,34 @@ try {
       if (!file) return;
       try {
         const backup = await readWorldBackup(file);
-        this.uploadedBackup = backup;
-        const local = await WorldStorage.get(backup.id);
-        if (local) {
-          this.el.conflictText.textContent = 'This backup has the same World ID as "' + local.name + '". Local version ' + (local.version || 1) + ', uploaded version ' + (backup.version || 1) + '. Choose which one should become the main local world.';
-          this.el.conflictModal.classList.remove("hidden");
-        } else {
-          this.el.backupStatus.textContent = "Uploaded backup is shown in the world list above. It is temporary and not stored on this device yet.";
+        const isNPack = file.name.toLowerCase().endsWith(".npack");
+
+        if (isNPack) {
+          // A NAIXPACK is always imported as a new independent copy.
+          // Never reuse its source ID, so it cannot overwrite or conflict with the original.
+          const copy = JSON.parse(JSON.stringify(backup));
+          copy.id = makeWorldId();
+          copy.name = (String(copy.name || "Imported World").slice(0, 33) + " (Copy)").slice(0, 40);
+          copy.version = 1;
+          copy.updatedAt = Date.now();
+          await WorldStorage.put(copy);
+          this.uploadedBackup = null;
+          this.el.backupStatus.textContent = 'Imported "' + copy.name + '" as an independent copy. The original world was not changed.';
           await this.refreshWorldList();
+          this.selectWorld(copy.id);
+        } else {
+          // Legacy .naixworld backups keep their original conflict-resolution behaviour.
+          this.uploadedBackup = backup;
+          const local = await WorldStorage.get(backup.id);
+          if (local) {
+            this.el.conflictText.textContent = 'This backup has the same World ID as "' + local.name + '". Local version ' + (local.version || 1) + ', uploaded version ' + (backup.version || 1) + '. Choose which one should become the main local world.';
+            this.el.conflictModal.classList.remove("hidden");
+          } else {
+            this.el.backupStatus.textContent = "Uploaded backup is shown in the world list above. It is temporary and not stored on this device yet.";
+            await this.refreshWorldList();
+          }
         }
-      } catch (error) { this.el.backupStatus.textContent = error.message || "Could not read backup."; }
+      } catch (error) { this.el.backupStatus.textContent = error.message || "Could not import this world package."; }
       this.el.uploadBackup.value = "";
     },
     async resolveWorldConflict(choice) {
@@ -2138,7 +2156,7 @@ try {
       try {
         await WorldStorage.put(record);
         this.hasUnsavedChanges = false;
-        downloadWorldBackup(record);
+        downloadNPack(record);
         this.el.worldStorageStatus.textContent = "Saved locally and exported a portable backup.";
       } catch (error) {
         downloadWorldBackup(record);
