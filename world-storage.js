@@ -60,16 +60,19 @@ export function makeWorldId() {
   return "world-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12);
 }
 
-export function downloadNPack(world) {
-  // Serialize a detached snapshot so later gameplay changes cannot mutate the export.
+export function encodeNPack(world) {
+  // Return a detached, portable text snapshot. The text can be copied or saved as .npack.
   const snapshot = JSON.parse(JSON.stringify(world));
-  const payload = {
+  return JSON.stringify({
     format: "NAIXPACK",
     formatVersion: 1,
     exportedAt: Date.now(),
     world: snapshot
-  };
-  const blob = new Blob([JSON.stringify(payload)], { type: "application/x-naixpack" });
+  });
+}
+
+export function downloadNPack(world) {
+  const blob = new Blob([encodeNPack(world)], { type: "application/x-naixpack" });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
@@ -83,7 +86,13 @@ export function downloadNPack(world) {
 export async function readWorldBackup(file) {
   if (!file) throw new Error("Choose a backup file first.");
   if (file.size > 64 * 1024 * 1024) throw new Error("This backup is larger than the 64 MB safety limit.");
-  const payload = JSON.parse(await file.text());
+  return readWorldBackupText(await file.text());
+}
+
+export function readWorldBackupText(text) {
+  if (typeof text !== "string" || !text.trim()) throw new Error("Paste a world share code first.");
+  if (text.length > 64 * 1024 * 1024) throw new Error("This share code is larger than the 64 MB safety limit.");
+  const payload = JSON.parse(text);
   if (!payload || !["NAIXBOX_WORLD", "NAIXPACK"].includes(payload.format) || payload.formatVersion !== 1 || !payload.world) {
     throw new Error("This is not a supported NAIXBOX world package.");
   }
