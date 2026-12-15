@@ -22,7 +22,7 @@ function itemDefinition(id) { return ITEM_DEFS[Number(id)] || null; }
 function isToolItem(id) { return !!(itemDefinition(id) && itemDefinition(id).type === "tool"); }
 function displayItemName(id) { return itemDefinition(id)?.name || getBlockDef(id).displayName; }
 import { CharacterModel, CharacterPreview } from "./character.js";
-import { WorldStorage, makeWorldId, downloadNPack, readWorldBackup } from "./world-storage.js";
+import { WorldStorage, makeWorldId, encodeNPack, readWorldBackup, readWorldBackupText } from "./world-storage.js";
 window.__setLabel("Module started");
 window.__setProgress(5);
 
@@ -1544,6 +1544,12 @@ try {
         autosave: document.getElementById("setting-autosave"),
         thumbnails: document.getElementById("setting-thumbnails"),
         exportWorld: document.getElementById("export-world-button"),
+        exportWorldCode: document.getElementById("world-export-code"),
+        copyWorldCode: document.getElementById("copy-world-code-button"),
+        importWorldCode: document.getElementById("world-import-code"),
+        importWorldCodeButton: document.getElementById("import-world-code-button"),
+        worldCodeStatus: document.getElementById("world-code-status"),
+        worldImportStatus: document.getElementById("world-import-status"),
         gameSettingsSection: document.getElementById("game-settings-section"),
         worldStorageStatus: document.getElementById("world-storage-status"),
         canvas: document.getElementById("game-canvas"),
@@ -1625,6 +1631,8 @@ try {
       this.el.thumbnails.checked = this.thumbnailEnabled;
       this.el.thumbnails.addEventListener("change", function () { self.thumbnailEnabled = self.el.thumbnails.checked; self.saveAppPreferences(); if (!self.thumbnailEnabled) self.removeStoredThumbnails(); });
       this.el.exportWorld.addEventListener("click", function () { self.exportCurrentWorld(); });
+      this.el.copyWorldCode.addEventListener("click", function () { self.copyWorldShareCode(); });
+      this.el.importWorldCodeButton.addEventListener("click", function () { self.importWorldFromCode(); });
       this.el.playerNameInput.value = this.playerName;
       this.el.playerNameInput.addEventListener("change", function () { self.playerName = String(self.el.playerNameInput.value || "Player").trim().slice(0, 20) || "Player"; self.el.playerNameInput.value = self.playerName; self.saveAppPreferences(); self.updatePlayerNameTag(); });
       this.el.crosshairRow.classList.toggle("hidden", !IS_TOUCH);
@@ -2014,6 +2022,7 @@ try {
       const world = this.worlds.find(item => item.id === this.selectedWorldId);
       this.el.playWorld.disabled = !world;
       if (this.el.exportWorld) this.el.exportWorld.disabled = !world;
+      if (!world && this.el.copyWorldCode) this.el.copyWorldCode.disabled = true;
       if (!world) {
         this.el.selectedWorldDetails.innerHTML = '<div class="no-selection-icon">▣</div><strong>Select a world</strong><span>Drag a saved world here, or tap one in the list.</span>';
         return;
@@ -2153,32 +2162,79 @@ try {
     async exportCurrentWorld() {
       const worldId = this.selectedWorldId;
       if (!worldId) {
-        this.el.backupStatus.textContent = "Select a saved world first, then export it.";
+        this.el.worldCodeStatus.textContent = "Select a saved world first, then generate its code.";
         return;
       }
 
       try {
-        // If the selected world is currently open, capture its live state so the
-        // package includes unsaved progress. Otherwise export its saved snapshot.
+        // Capture live progress when the selected world is currently open.
         const record = worldId === this.currentWorldId
           ? await this.captureWorldRecord(true)
           : await WorldStorage.get(worldId);
 
         if (!record) {
-          this.el.backupStatus.textContent = "Could not prepare this world for export.";
+          this.el.worldCodeStatus.textContent = "Could not prepare this world for sharing.";
           return;
         }
 
-        // Persist the latest live snapshot before creating the portable copy.
         if (worldId === this.currentWorldId) {
           await WorldStorage.put(record);
           this.hasUnsavedChanges = false;
         }
 
-        downloadNPack(record);
-        this.el.backupStatus.textContent = 'Exported "' + (record.name || "World") + '" as an independent .npack copy.';
+        this.el.exportWorldCode.value = encodeNPack(record);
+        this.el.copyWorldCode.disabled = false;
+        this.el.worldCodeStatus.textContent = 'Share code generated for "' + (record.name || "World") + '". Copy it and send it to another device.';
       } catch (error) {
-        this.el.backupStatus.textContent = "World export failed: " + (error.message || error);
+        this.el.worldCodeStatus.textContent = "World code generation failed: " + (error.message || error);
+      }
+    },
+    async copyWorldShareCode() {
+      const code = this.el.exportWorldCode.value;
+      if (!code) return;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(code);
+        } else {
+          this.el.exportWorldCode.focus();
+          this.el.exportWorldCode.select();
+          const copied = document.execCommand("copy");
+          if (!copied) throw new Error("Clipboard access was blocked. Select the text and copy it manually.");
+        }
+        this.el.worldCodeStatus.textContent = "Copied! Send the code to the other device.";
+      } catch (error) {
+        this.el.exportWorldCode.focus();
+        this.el.exportWorldCode.select();
+        this.el.worldCodeStatus.textContent = error.message || "Select the code above and copy it manually.";
+      }
+    },
+    async importWorldFromCode() {
+      const text = this.el.importWorldCode.value.trim();
+      if (!text) {
+        this.el.worldImportStatus.textContent = "Paste a NAIXPACK share code first.";
+        return;
+      }
+      this.el.importWorldCodeButton.disabled = true;
+      this.el.worldImportStatus.textContent = "Checking world code…";
+      try {
+        const imported = readWorldBackupText(text);
+        if (imported.format !== undefined) {
+          // The parser returns the world record; the wrapper format is validated there.
+        }
+        const copy = JSON.parse(JSON.stringify(imported));
+        copy.id = makeWorldId();
+        copy.name = (String(copy.name || "Imported World").slice(0, 33) + " (Copy)").slice(0, 40);
+        copy.version = 1;
+        copy.updatedAt = Date.now();
+        await WorldStorage.put(copy);
+        this.el.worldImportStatus.textContent = 'Saved "' + copy.name + '" as a new independent world. The source world was not changed.';
+        this.el.importWorldCode.value = "";
+        await this.refreshWorldList();
+        this.selectWorld(copy.id);
+      } catch (error) {
+        this.el.worldImportStatus.textContent = error.message || "Could not import this world code.";
+      } finally {
+        this.el.importWorldCodeButton.disabled = false;
       }
     },
     async playSelectedWorld() {
