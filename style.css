@@ -1007,3 +1007,13 @@ html, body {
   #menu-screen .menu-world-button { width: calc(50% - 4px); min-height: 48px; }
 }
 @media (prefers-reduced-motion: reduce) { #menu-screen .logo-cube { animation: none; } }
+
+
+/* NAIXPACK text sharing */
+.world-share-tools{display:flex;flex-direction:column;gap:8px;margin-top:4px;width:100%}
+.share-code-label{color:#c3ccd7;font-size:9px;font-weight:800;letter-spacing:1.2px;text-align:left}
+.world-share-textarea{box-sizing:border-box;width:100%;min-height:88px;resize:vertical;padding:9px;border:1px solid #566273;border-radius:5px;color:#e8edf3;background:#11161d;font:10px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}
+.world-share-textarea:focus{outline:2px solid #8da7c5;outline-offset:1px}
+.world-share-action{width:100%;padding:8px 10px;font-size:10px}
+.world-share-action:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:900px){.world-share-textarea{min-height:100px}}
