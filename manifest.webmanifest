@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "NAIXBOX — A World of Your Own",
-  "short_name": "NAIXBOX",
+  "name": "Naixbox",
+  "short_name": "Naixbox",
   "description": "A lightweight voxel sandbox. Create worlds, build, explore, and keep your saves on this device.",
   "start_url": "./",
   "scope": "./",
