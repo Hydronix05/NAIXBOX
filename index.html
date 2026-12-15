@@ -66,7 +66,17 @@
         <div id="selected-world-details" class="selected-world-details"><div class="no-selection-icon">▣</div><strong>Select a world</strong><span>Choose a world from your list or load a backup.</span></div>
         <div id="world-drop-zone" class="world-drop-zone" tabindex="0"><span class="drop-icon">＋</span><strong>Load / Import World</strong><small>Drop a world backup here or use the import panel.</small></div>
         <div class="play-hint">Your selected world's game mode is used automatically.</div>
-        <button id="export-world-button" class="btn backup-export-button" type="button" disabled>↓ Export .NPACK</button>
+        <div class="world-share-tools">
+          <button id="export-world-button" class="btn backup-export-button" type="button" disabled>↓ Generate World Code</button>
+          <label class="share-code-label" for="world-export-code">WORLD SHARE CODE</label>
+          <textarea id="world-export-code" class="world-share-textarea" rows="5" readonly placeholder="Select a world and generate its share code."></textarea>
+          <button id="copy-world-code-button" class="btn world-share-action" type="button" disabled>Copy code</button>
+          <div id="world-code-status" class="backup-status" aria-live="polite">Select a world to create a share code.</div>
+          <label class="share-code-label" for="world-import-code">IMPORT WORLD CODE</label>
+          <textarea id="world-import-code" class="world-share-textarea" rows="5" placeholder="Paste a NAIXPACK share code here…"></textarea>
+          <button id="import-world-code-button" class="btn world-share-action" type="button">Save as new world</button>
+          <div id="world-import-status" class="backup-status" aria-live="polite">Pasted codes are saved as independent copies.</div>
+        </div>
       </main>
 
       <section class="menu-worlds-panel">
