@@ -8,12 +8,11 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>NAIXBOX</title>
+<title>Naixbox</title>
 <link rel="stylesheet" href="./style.css">
 
 </head>
 <body>
-<div id="pwa-status-wrap" class="pwa-status-wrap"><span id="pwa-status" data-state="info">Checking app support…</span><button id="pwa-update-button" type="button">↻ CHECK FOR UPDATES</button><button id="pwa-install-button" type="button" hidden>INSTALL</button></div>
 <div id="app">
   <canvas id="game-canvas"></canvas>
 
@@ -257,6 +256,8 @@
       </section>
       <section id="settings-page-game" class="settings-page hidden">
         <div class="settings-section" id="game-settings-section">
+          <h3>App updates</h3>
+          <div id="pwa-status-wrap" class="pwa-status-wrap settings-pwa-tools"><span id="pwa-status" data-state="info">Checking app support…</span><button id="pwa-update-button" type="button">↻ CHECK FOR UPDATES</button><button id="pwa-install-button" type="button" hidden>INSTALL</button></div>
           <h3>World storage</h3>
           <label class="setting-row"><span>Local autosave</span><input id="setting-autosave" type="checkbox" checked></label>
           <p class="mode-hint">When enabled, world changes are saved locally in small batches. When disabled, use Export World to keep your latest changes.</p>
