@@ -1056,5 +1056,7 @@ html, body {
 }
 /* Keep settings above the main-menu stacking layer as well as gameplay. */
 #settings-backdrop {
-  z-index: 60;
+  position: fixed !important;
+  inset: 0;
+  z-index: 10000 !important;
 }
