@@ -909,11 +909,14 @@ try {
           const half = rect.width / 2;
           if (x < half && self._moveTouchId === null) {
             self._moveTouchId = t.identifier;
-            self._moveTouchStart.x = x;
-            self._moveTouchStart.y = y;
+            // Keep the movement pad anchored in the lower-left, like a game controller.
+            const padX = Math.min(112, rect.width * 0.19);
+            const padY = rect.height - 112;
+            self._moveTouchStart.x = padX;
+            self._moveTouchStart.y = padY;
             self._moveTouchCurrent.x = x;
             self._moveTouchCurrent.y = y;
-            self._showJoystick(x, y);
+            self._showJoystick(padX, padY);
           } else if (x >= half && self._lookTouchId === null) {
             self._lookTouchId = t.identifier;
             self._lookPrev[t.identifier] = { x: x, y: y };
@@ -2302,7 +2305,20 @@ try {
       this.refreshInventoryUI(); this.refreshCraftingRecipes(); this.updateSeedDisplay(); this.setState(STATES.PLAYING);
       if (this.input) this.input.setEnabled(true);
       this.cameraController.update(this.player);
-      if (IS_TOUCH && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(function () {});
+      if (IS_TOUCH) {
+         // Fullscreen removes browser chrome on supported mobile browsers.
+         const enterImmersive = () => {
+           if (screen.orientation && screen.orientation.lock) {
+             screen.orientation.lock("landscape").catch(function () {});
+           }
+         };
+         if (document.fullscreenElement) enterImmersive();
+         else if (document.documentElement.requestFullscreen) {
+           document.documentElement.requestFullscreen().then(enterImmersive).catch(function () {
+             // iOS/Safari and some embedded browsers do not expose web fullscreen.
+           });
+         }
+       }
       this._lastPositionSave = performance.now();
       this._lastTrackedPosition = { x: this.player.position.x, y: this.player.position.y, z: this.player.position.z, yaw: this.player.yaw, pitch: this.player.pitch, flying: !!this.player.flying, crouching: !!this.player.crouching };
       this.el.menuScreen.classList.add("hidden");
