@@ -1017,3 +1017,44 @@ html, body {
 .world-share-action{width:100%;padding:8px 10px;font-size:10px}
 .world-share-action:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:900px){.world-share-textarea{min-height:100px}}
+
+
+/* Collapsible world-sharing navigation */
+.world-share-navigation {
+  width: 100%;
+  margin-top: 4px;
+  border: 1px solid rgba(150,165,185,.24);
+  border-radius: 6px;
+  background: rgba(12,16,22,.32);
+  text-align: left;
+}
+.world-share-navigation > summary {
+  padding: 10px 12px;
+  color: #c3ccd7;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+  cursor: pointer;
+  list-style: none;
+}
+.world-share-navigation > summary::-webkit-details-marker { display: none; }
+.world-share-navigation > summary::after {
+  content: "+";
+  float: right;
+  color: #d4b36f;
+  font-size: 15px;
+  line-height: 10px;
+}
+.world-share-navigation[open] > summary {
+  border-bottom: 1px solid rgba(150,165,185,.2);
+}
+.world-share-navigation[open] > summary::after { content: "−"; }
+.world-share-navigation .world-share-tools {
+  box-sizing: border-box;
+  padding: 10px;
+  margin-top: 0;
+}
+/* Keep settings above the main-menu stacking layer as well as gameplay. */
+#settings-backdrop {
+  z-index: 60;
+}
