@@ -444,58 +444,10 @@ try {
               this._emitPlant(positions, normals, colors, uvs, wx, worldY, wz, blockAtlasTile(BLOCK.LEAVES, "px"), id === BLOCK.GIANT_OAK_SAPLING);
               continue;
             }
-            if (id === BLOCK.OAK_DOOR) {
-              const tile = blockAtlasTile(id, "pz");
-              const state = world.getBlockState(wx, worldY, wz);
-              const face = state.face || "pz";
-              let box;
-              if (!state.open) {
-                box = face === "pz" ? [0.04,0.02,0.43,0.96,0.98,0.57] :
-                  face === "nz" ? [0.04,0.02,0.43,0.96,0.98,0.57] :
-                  face === "px" ? [0.43,0.02,0.04,0.57,0.98,0.96] : [0.43,0.02,0.04,0.57,0.98,0.96];
-              } else {
-                box = face === "pz" || face === "nz" ? [state.hinge === "right" ? 0.82 : 0.04,0.02,0.04,state.hinge === "right" ? 0.96 : 0.18,0.98,0.96]
-                  : [0.04,0.02,state.hinge === "right" ? 0.82 : 0.04,0.96,0.98,state.hinge === "right" ? 0.96 : 0.18];
-              }
-              emitTexturedBox(positions,normals,colors,uvs,wx,worldY,wz,box,tile,def.color);
-              continue;
-            }
-            if (id === BLOCK.OAK_LADDER) {
-              const tile = blockAtlasTile(id, "pz");
-              const face = world.getBlockState(wx, worldY, wz).face || "pz";
-              const boxes = [];
-              if (face === "pz" || face === "nz") {
-                const z0 = face === "pz" ? 0.035 : 0.905;
-                boxes.push([0.10,0.02,z0,0.22,0.98,z0+0.06],[0.78,0.02,z0,0.90,0.98,z0+0.06]);
-                for(let rung=0;rung<6;rung++){const y0=0.10+rung*0.16;boxes.push([0.20,y0,z0,0.80,y0+0.075,z0+0.06]);}
-              } else {
-                const x0 = face === "px" ? 0.035 : 0.905;
-                boxes.push([x0,0.02,0.10,x0+0.06,0.98,0.22],[x0,0.02,0.78,x0+0.06,0.98,0.90]);
-                for(let rung=0;rung<6;rung++){const y0=0.10+rung*0.16;boxes.push([x0,y0,0.20,x0+0.06,y0+0.075,0.80]);}
-              }
-              for(const box of boxes) emitTexturedBox(positions,normals,colors,uvs,wx,worldY,wz,box,tile,def.color);
-              continue;
-            }
-            if (id === BLOCK.OAK_TRAPDOOR) {
-              const tile = blockAtlasTile(id, "py");
-              const state = world.getBlockState(wx, worldY, wz);
-              let box;
-              if (state.face === "px" || state.face === "nx") {
-                const wallX = state.face === "px" ? 0.84 : 0.04;
-                box = state.open
-                  ? [0.04, state.hinge === "top" ? 0.84 : 0.04, 0.04, 0.96, state.hinge === "top" ? 0.96 : 0.16, 0.96]
-                  : [wallX,0.04,0.04,wallX+0.12,0.96,0.96];
-              } else if (state.face === "pz" || state.face === "nz") {
-                const wallZ = state.face === "pz" ? 0.84 : 0.04;
-                box = state.open
-                  ? [0.04, state.hinge === "top" ? 0.84 : 0.04, 0.04, 0.96, state.hinge === "top" ? 0.96 : 0.16, 0.96]
-                  : [0.04,0.04,wallZ,0.96,0.96,wallZ+0.12];
-              } else {
-                box = state.open
-                  ? [0.04,0.04,0.84,0.96,0.96,0.96]
-                  : [0.04,state.top ? 0.84 : 0.04,0.04,0.96,(state.top ? 0.96 : 0.16),0.96];
-              }
-              emitTexturedBox(positions,normals,colors,uvs,wx,worldY,wz,box,tile,def.color);
+            if (id === BLOCK.OAK_DOOR || id === BLOCK.OAK_LADDER || id === BLOCK.OAK_TRAPDOOR) {
+              const tile=blockAtlasTile(id,id===BLOCK.OAK_TRAPDOOR?"py":"pz");
+              const boxes=getBlockShapeBoxes(id,world.getBlockState(wx,worldY,wz),"render");
+              for(const box of boxes) emitTexturedBox(positions,normals,colors,uvs,wx,worldY,wz,box.map(v=>v/16),tile,def.color);
               continue;
             }
             for (const faceName in FACES) {
@@ -943,39 +895,27 @@ try {
       return true;
     }
     _moveAxis(player, axis, delta) {
-      if (delta === 0) return null;
-      const p = player.position;
-      if (axis !== 1 && player.crouching && player.onGround && !player.flying) {
-        const nx = p.x + (axis === 0 ? delta : 0);
-        const nz = p.z + (axis === 2 ? delta : 0);
-        if (!this._hasLeadingSupport(nx, p.y, nz, axis, delta)) return null;
+      if(delta===0)return null;
+      const p=player.position;
+      if(axis!==1&&player.crouching&&player.onGround&&!player.flying){
+        const nx=p.x+(axis===0?delta:0),nz=p.z+(axis===2?delta:0);
+        if(!this._hasLeadingSupport(nx,p.y,nz,axis,delta))return null;
       }
-      if (axis === 0) p.x += delta;
-      else if (axis === 1) p.y += delta;
-      else p.z += delta;
-      const minX = Math.floor(p.x - PLAYER_HALF_WIDTH + EPS);
-      const maxX = Math.floor(p.x + PLAYER_HALF_WIDTH - EPS);
-      const minY = Math.floor(p.y + EPS);
-      const maxY = Math.floor(p.y + (player.crouching ? player.crouchHeight : PLAYER_HEIGHT) - EPS);
-      const minZ = Math.floor(p.z - PLAYER_HALF_WIDTH + EPS);
-      const maxZ = Math.floor(p.z + PLAYER_HALF_WIDTH - EPS);
-      for (let bx = minX; bx <= maxX; bx++) {
-        for (let by = minY; by <= maxY; by++) {
-          for (let bz = minZ; bz <= maxZ; bz++) {
-            if (!this.world.isSolid(bx, by, bz)) continue;
-            if (axis === 0) {
-              if (delta > 0) p.x = bx - PLAYER_HALF_WIDTH - EPS;
-              else p.x = bx + 1 + PLAYER_HALF_WIDTH + EPS;
-              return "wall";
-            } else if (axis === 1) {
-              if (delta > 0) { p.y = by - (player.crouching ? player.crouchHeight : PLAYER_HEIGHT) - EPS; return "ceiling"; }
-              else { p.y = by + 1 + EPS; return "floor"; }
-            } else {
-              if (delta > 0) p.z = bz - PLAYER_HALF_WIDTH - EPS;
-              else p.z = bz + 1 + PLAYER_HALF_WIDTH + EPS;
-              return "wall";
-            }
-          }
+      if(axis===0)p.x+=delta;else if(axis===1)p.y+=delta;else p.z+=delta;
+      const height=player.crouching?player.crouchHeight:PLAYER_HEIGHT;
+      const minX=Math.floor(p.x-PLAYER_HALF_WIDTH+EPS),maxX=Math.floor(p.x+PLAYER_HALF_WIDTH-EPS);
+      const minY=Math.floor(p.y+EPS),maxY=Math.floor(p.y+height-EPS);
+      const minZ=Math.floor(p.z-PLAYER_HALF_WIDTH+EPS),maxZ=Math.floor(p.z+PLAYER_HALF_WIDTH-EPS);
+      for(let bx=minX;bx<=maxX;bx++)for(let by=minY;by<=maxY;by++)for(let bz=minZ;bz<=maxZ;bz++){
+        const id=this.world.getBlock(bx,by,bz);if(id===BLOCK.AIR)continue;
+        const boxes=getBlockShapeBoxes(id,this.world.getBlockState(bx,by,bz),"collision");
+        for(const box of boxes){
+          const x0=bx+box[0]/16,y0=by+box[1]/16,z0=bz+box[2]/16;
+          const x1=bx+box[3]/16,y1=by+box[4]/16,z1=bz+box[5]/16;
+          if(!(p.x+PLAYER_HALF_WIDTH>x0+EPS&&p.x-PLAYER_HALF_WIDTH<x1-EPS&&p.y+EPS<y1-EPS&&p.y+height>y0+EPS&&p.z+PLAYER_HALF_WIDTH>z0+EPS&&p.z-PLAYER_HALF_WIDTH<z1-EPS))continue;
+          if(axis===0){p.x=delta>0?x0-PLAYER_HALF_WIDTH-EPS:x1+PLAYER_HALF_WIDTH+EPS;return "wall";}
+          if(axis===1){if(delta>0){p.y=y0-height-EPS;return "ceiling";}p.y=y1+EPS;return "floor";}
+          p.z=delta>0?z0-PLAYER_HALF_WIDTH-EPS:z1+PLAYER_HALF_WIDTH+EPS;return "wall";
         }
       }
       return null;
