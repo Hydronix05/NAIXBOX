@@ -712,7 +712,7 @@ try {
   window.__setProgress(55);
 
   const PLAYER_WIDTH = 0.6;
-  const PLAYER_HEIGHT = 2.0;
+  const PLAYER_HEIGHT = 1.8;
   const PLAYER_HALF_WIDTH = PLAYER_WIDTH / 2;
   const PLAYER_EYE_HEIGHT = 1.62;
   const EPS = 1e-4;
