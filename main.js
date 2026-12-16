@@ -479,7 +479,22 @@ try {
             if (id === BLOCK.OAK_TRAPDOOR) {
               const tile = blockAtlasTile(id, "py");
               const state = world.getBlockState(wx, worldY, wz);
-              const box = state.open ? [0.04,0.04,0.84,0.96,0.96,0.96] : [0.04,state.top ? 0.84 : 0.04,0.04,0.96,(state.top ? 0.96 : 0.16),0.96];
+              let box;
+              if (state.face === "px" || state.face === "nx") {
+                const wallX = state.face === "px" ? 0.84 : 0.04;
+                box = state.open
+                  ? [0.04, state.hinge === "top" ? 0.84 : 0.04, 0.04, 0.96, state.hinge === "top" ? 0.96 : 0.16, 0.96]
+                  : [wallX,0.04,0.04,wallX+0.12,0.96,0.96];
+              } else if (state.face === "pz" || state.face === "nz") {
+                const wallZ = state.face === "pz" ? 0.84 : 0.04;
+                box = state.open
+                  ? [0.04, state.hinge === "top" ? 0.84 : 0.04, 0.04, 0.96, state.hinge === "top" ? 0.96 : 0.16, 0.96]
+                  : [0.04,0.04,wallZ,0.96,0.96,wallZ+0.12];
+              } else {
+                box = state.open
+                  ? [0.04,0.04,0.84,0.96,0.96,0.96]
+                  : [0.04,state.top ? 0.84 : 0.04,0.04,0.96,(state.top ? 0.96 : 0.16),0.96];
+              }
               emitTexturedBox(positions,normals,colors,uvs,wx,worldY,wz,box,tile,def.color);
               continue;
             }
@@ -719,7 +734,11 @@ try {
     isSolid(x, y, z) {
       const id = this.getBlock(x, y, z);
       if (id === BLOCK.OAK_LADDER) return false;
-      if ((id === BLOCK.OAK_DOOR || id === BLOCK.OAK_TRAPDOOR) && this.getBlockState(x, y, z).open) return false;
+      if (id === BLOCK.OAK_DOOR && this.getBlockState(x, y, z).open) return false;
+      if (id === BLOCK.OAK_TRAPDOOR) {
+        const state = this.getBlockState(x, y, z);
+        if (state.open || state.face === "px" || state.face === "nx" || state.face === "pz" || state.face === "nz") return false;
+      }
       return !!getBlockDef(id).solid;
     }
     isTargetable(x, y, z) { return this.getBlock(x, y, z) !== BLOCK.AIR; }
@@ -837,30 +856,30 @@ try {
         player.velocityY = (intent.jump ? settings.player.flySpeed : 0) - (intent.crouch ? settings.player.flySpeed : 0);
       } else {
         let onLadder = false;
-        const lx = Math.floor(player.position.x), lz = Math.floor(player.position.z);
+        const lx0 = Math.floor(player.position.x - PLAYER_HALF_WIDTH - 0.12);
+        const lx1 = Math.floor(player.position.x + PLAYER_HALF_WIDTH + 0.12);
+        const lz0 = Math.floor(player.position.z - PLAYER_HALF_WIDTH - 0.12);
+        const lz1 = Math.floor(player.position.z + PLAYER_HALF_WIDTH + 0.12);
         const ly0 = Math.floor(player.position.y), ly1 = Math.floor(player.position.y + PLAYER_HEIGHT);
-        const ladderCandidates = [
-          [lx, lz], [Math.floor(player.position.x - PLAYER_HALF_WIDTH - 0.08), lz],
-          [Math.floor(player.position.x + PLAYER_HALF_WIDTH + 0.08), lz],
-          [lx, Math.floor(player.position.z - PLAYER_HALF_WIDTH - 0.08)],
-          [lx, Math.floor(player.position.z + PLAYER_HALF_WIDTH + 0.08)]
-        ];
         for (let yy = ly0; yy <= ly1 && !onLadder; yy++) {
-          for (const [xx, zz] of ladderCandidates) {
-            if (this.world.getBlock(xx, yy, zz) !== BLOCK.OAK_LADDER) continue;
-            const face = this.world.getBlockState(xx, yy, zz).face || "pz";
-            const touching = face === "pz" ? Math.abs(player.position.z - (zz + 0.06)) < 0.42 :
-              face === "nz" ? Math.abs(player.position.z - (zz + 0.94)) < 0.42 :
-              face === "px" ? Math.abs(player.position.x - (xx + 0.06)) < 0.42 :
-              Math.abs(player.position.x - (xx + 0.94)) < 0.42;
-            if (touching) { onLadder = true; break; }
+          for (let xx = lx0; xx <= lx1 && !onLadder; xx++) {
+            for (let zz = lz0; zz <= lz1; zz++) {
+              if (this.world.getBlock(xx, yy, zz) !== BLOCK.OAK_LADDER) continue;
+              const state = this.world.getBlockState(xx, yy, zz);
+              const face = state.face || "pz";
+              const distance = face === "pz" ? Math.abs(player.position.z - (zz + 0.06)) :
+                face === "nz" ? Math.abs(player.position.z - (zz + 0.94)) :
+                face === "px" ? Math.abs(player.position.x - (xx + 0.06)) :
+                Math.abs(player.position.x - (xx + 0.94));
+              if (distance < 0.68) { onLadder = true; break; }
+            }
           }
         }
         if (onLadder) {
-          const climbingInput = intent.moveZ < -0.15;
-          if (intent.jump || climbingInput) player.velocityY = 2.4;
-          else if (intent.crouch) player.velocityY = -2.0;
-          else player.velocityY = Math.max(player.velocityY - this.gravity * dt * 0.22, -1.25);
+          const climbingInput = intent.moveZ < -0.15 || intent.moveZ > 0.15 || Math.abs(intent.moveX) > 0.15;
+          if (intent.jump || climbingInput) player.velocityY = 2.6;
+          else if (intent.crouch) player.velocityY = -2.2;
+          else player.velocityY = -0.65;
           player.onGround = false;
         } else {
           if (intent.jump && player.onGround) { player.velocityY = this.jumpStrength; player.onGround = false; }
@@ -1577,7 +1596,10 @@ try {
         const face = this.hit.nx !== 0 ? (this.hit.nx > 0 ? "px" : "nx") : (this.hit.nz !== 0 ? (this.hit.nz > 0 ? "pz" : "nz") : "pz");
         this.world.setBlockState(px, py, pz, { face });
       } else if (blockId === BLOCK.OAK_TRAPDOOR) {
-        this.world.setBlockState(px, py, pz, { open: false, top: this.hit.ny < 0, face: this.hit.nx ? "x" : "z" });
+        const face = this.hit.nx ? (this.hit.nx > 0 ? "px" : "nx") :
+          this.hit.nz ? (this.hit.nz > 0 ? "pz" : "nz") :
+          this.hit.ny > 0 ? "py" : "ny";
+        this.world.setBlockState(px, py, pz, { open: false, top: this.hit.ny < 0, face, hinge: "top" });
       }
       return true;
     }
