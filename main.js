@@ -322,10 +322,24 @@ try {
     const canvas = document.createElement("canvas"); canvas.width = 48; canvas.height = 48;
     const ctx = canvas.getContext("2d"); ctx.imageSmoothingEnabled = false;
     if (def.type === "material") {
-      ctx.fillStyle="#4a2b18"; ctx.fillRect(15,8,9,33);
-      ctx.fillStyle="#81502a"; ctx.fillRect(18,6,6,33);
-      ctx.fillStyle="#c18a4e"; ctx.fillRect(18,9,3,27);
-      ctx.fillStyle="#e0b477"; ctx.fillRect(18,9,3,5);
+      const px = (x,y,color,w=1,h=1) => { ctx.fillStyle=color; ctx.fillRect(x*3,y*3,w*3,h*3); };
+      if (itemId === ITEM.APPLE) {
+        px(6,5,"#6b321e",4,2); px(8,3,"#4b8b35",3,2);
+        px(5,7,"#8f2025",8,8); px(7,5,"#c93635",6,10);
+        px(6,8,"#ef7770",2,3); px(12,11,"#8d1f2a",2,4); px(8,15,"#6b171e",5,2);
+      } else if (itemId === ITEM.OAK_SAPLING || itemId === ITEM.GIANT_OAK_SAPLING) {
+        const giant = itemId === ITEM.GIANT_OAK_SAPLING;
+        px(7,9,"#5a371f",2,6); px(9,8,"#81502d",2,8); px(8,14,"#b17a42",2,2);
+        if (giant) {
+          px(5,4,"#24552b",5,4); px(4,6,"#347b35",9,4); px(6,3,"#4d9c43",6,4);
+          px(3,8,"#347b35",4,3); px(11,8,"#2d692f",4,3); px(7,5,"#8ac65b",2,2);
+        } else {
+          px(7,5,"#285b2c",4,3); px(5,6,"#347b35",8,3); px(8,3,"#4c9841",3,3); px(6,7,"#75b84a",2,2);
+        }
+      } else {
+        px(7,3,"#4a2b18",2,12); px(8,2,"#81502a",2,12);
+        px(8,4,"#c18a4e",1,8); px(8,3,"#e0b477",1,3);
+      }
       const url=canvas.toDataURL("image/png"); BLOCK_ICON_URLS.set(itemId,url); return url;
     }
     const wood = ["#4c2d18", "#81502a", "#b47a43", "#d39a59"];
@@ -2524,6 +2538,14 @@ try {
       for (let i = 0; i < invSlots.length; i++) {
         this._paintSlot(invSlots[i], HOTBAR_SLOTS + i);
       }
+      this._updateSelectedItemName();
+    },
+
+    _updateSelectedItemName() {
+      if (!this.el.blockLabel || !this.inventory) return;
+      const id = this.inventory.slots[this.inventory.selected];
+      this.el.blockLabel.textContent = id === null ? "" : displayItemName(id);
+      this.el.blockLabel.classList.toggle("visible", id !== null && this.state === STATES.PLAYING);
     },
 
     _paintSlot(el, index) {
@@ -2533,13 +2555,16 @@ try {
       if (blockId === null) {
         fill.style.backgroundImage = "none"; fill.style.backgroundColor = "transparent";
         countLabel.textContent = ""; el.classList.add("empty");
+        el.removeAttribute("data-item-name"); el.title = "Empty slot";
       } else {
         fill.style.backgroundColor = "transparent";
         fill.style.backgroundImage = "url(\"" + blockIconDataURL(blockId) + "\")";
         fill.style.backgroundRepeat = "no-repeat"; fill.style.backgroundPosition = "center";
         fill.style.backgroundSize = "contain";
         countLabel.textContent = isToolItem(blockId) ? "" : (this.inventory.counts[index] === Infinity ? "∞" : String(this.inventory.counts[index] || 0));
-        el.title = displayItemName(blockId) + (isToolItem(blockId) ? " · " + (this.inventory.durability[index] || 0) + "/" + itemDefinition(blockId).maxDurability : "");
+        const itemName = displayItemName(blockId);
+        el.dataset.itemName = itemName;
+        el.title = itemName + (isToolItem(blockId) ? " · " + (this.inventory.durability[index] || 0) + "/" + itemDefinition(blockId).maxDurability : "");
         el.classList.remove("empty");
       }
       if (index < HOTBAR_SLOTS) {
