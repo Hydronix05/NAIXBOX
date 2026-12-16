@@ -1654,6 +1654,8 @@ try {
         coordinates: document.getElementById("coordinates"),
         gameNametag: document.getElementById("game-nametag"),
         breakProgressFill: document.getElementById("break-progress-fill"),
+        healthFill: document.getElementById("health-fill"),
+        healthValue: document.getElementById("health-value"),
         hungerFill: document.getElementById("hunger-fill"),
         hungerValue: document.getElementById("hunger-value"),
         eatProgress: document.getElementById("eat-progress"),
@@ -2033,6 +2035,7 @@ try {
       window.__setLabel("Creating physics"); window.__setProgress(92);
       this.physics = new Physics(this.engine.world);
       this.player = new Player(this.physics);
+      this.physics.onFallDamage = (damage) => this.damagePlayer(damage);
       this.input = new Input(this.el.canvas);
       this.characterModel = new CharacterModel(this.engine.scene, THREE);
       try {
@@ -2421,6 +2424,8 @@ try {
       if (this.currentWorldId && this.hasUnsavedChanges && this.autosaveEnabled) await this.saveCurrentWorld(false);
       this.mode = record.mode === "creative" ? "creative" : "survival";
       const savedHunger = record.player ? Number(record.player.hunger) : NaN;
+      const savedHealth = record.player ? Number(record.player.health) : NaN;
+      this.health = Number.isFinite(savedHealth) ? Math.max(1, Math.min(100, savedHealth)) : 100;
       this.hunger = Number.isFinite(savedHunger) ? Math.max(0, Math.min(100, savedHunger)) : 100;
       this._hungerTick = 0; this._isEatingApple = false; this._eatingElapsed = 0;
       this.currentWorldId = record.id; this.currentWorldName = record.name; this.hasUnsavedChanges = false;
@@ -2442,6 +2447,7 @@ try {
       } else this.placePlayerAtSpawn();
       this.engine.setPlayerBlockPosition(this.player.position.x, this.player.position.z);
       this._lastTrackedPosition = { x: this.player.position.x, y: this.player.position.y, z: this.player.position.z, yaw: this.player.yaw, pitch: this.player.pitch, flying: !!this.player.flying, crouching: !!this.player.crouching };
+      this.updateHealthUI(); this.updateHungerUI();
       this.refreshInventoryUI(); this.refreshCraftingRecipes(); this.updateSeedDisplay(); this.setState(STATES.PLAYING);
       if (this.input) this.input.setEnabled(true);
       this.cameraController.update(this.player);
@@ -2475,6 +2481,7 @@ try {
       this.player.position.z = SPAWN_Z + 0.5;
       this.player.velocityY = 0;
       this.player.onGround = false;
+      this.player._fallPeakY = this.player.position.y;
       this.cameraController.update(this.player);
     },
 
@@ -3020,6 +3027,28 @@ try {
       this._isEatingApple = false; this._eatingElapsed = 0;
       if (this.el.eatProgress) this.el.eatProgress.classList.remove("active");
       if (this.el.eatProgressFill) this.el.eatProgressFill.style.width = "0%";
+    },
+    damagePlayer(amount) {
+      if (this.mode !== "survival" || this.state !== STATES.PLAYING || this.health <= 0) return;
+      this.health = Math.max(0, this.health - Math.max(0, Number(amount) || 0));
+      this.updateHealthUI();
+      this.hasUnsavedChanges = true;
+      if (this.health <= 0) {
+        this.showBlockLabel("YOU DIED — RESPAWNING");
+        this.health = 100;
+        this.placePlayerAtSpawn();
+        this.player.velocityY = 0;
+        this.player.onGround = false;
+        this.player._fallPeakY = this.player.position.y;
+        this.updateHealthUI();
+        this.hasUnsavedChanges = true;
+        this.requestAutosave();
+      }
+    },
+    updateHealthUI() {
+      const value = Math.max(0, Math.min(100, this.health));
+      if (this.el.healthFill) this.el.healthFill.style.width = value + "%";
+      if (this.el.healthValue) this.el.healthValue.textContent = Math.round(value) + "%";
     },
     updateHungerUI() {
       const value = Math.max(0, Math.min(100, this.hunger));
