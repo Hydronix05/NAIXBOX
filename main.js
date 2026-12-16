@@ -535,12 +535,14 @@ try {
       this.savedBlocks = new Map();
       this.overridesByChunk = new Map();
       this.saplings = new Map();
+      this.blockStates = new Map();
       if (Array.isArray(savedBlocks)) {
         for (const row of savedBlocks) {
-          if (!Array.isArray(row) || row.length !== 4) continue;
+          if (!Array.isArray(row) || row.length < 4) continue;
           const x = row[0] | 0, y = row[1] | 0, z = row[2] | 0, id = row[3] | 0;
           if (y < this.minY || y > this.maxY || id < 0 || id > 255) continue;
           this._storeOverride(x, y, z, id);
+          if (row[4] && typeof row[4] === "object") this.blockStates.set(x + "," + y + "," + z, { ...row[4] });
           if (id === BLOCK.OAK_SAPLING || id === BLOCK.GIANT_OAK_SAPLING) this.saplings.set(x + "," + y + "," + z, { x, y, z, id, plantedAt: Date.now() });
         }
       }
@@ -589,7 +591,7 @@ try {
     }
     _storeOverride(x, y, z, id) {
       const key = x + "," + y + "," + z;
-      this.savedBlocks.set(key, [x, y, z, id]);
+      this.savedBlocks.set(key, [x, y, z, id, this.blockStates && this.blockStates.has(key) ? { ...this.blockStates.get(key) } : null]);
       const c = this.chunkCoordsFromBlock(x, z);
       const chunkKey = this._key(c.cx, c.cz);
       let map = this.overridesByChunk.get(chunkKey);
@@ -640,7 +642,32 @@ try {
         for (const p of tree.values()) this.setBlock(p.x,p.y,p.z,p.id);
       }
     }
-    isSolid(x, y, z) { return !!getBlockDef(this.getBlock(x, y, z)).solid; }
+    getBlockState(x, y, z) { return this.blockStates.get(Math.floor(x) + "," + Math.floor(y) + "," + Math.floor(z)) || {}; }
+    setBlockState(x, y, z, state) {
+      const key = Math.floor(x) + "," + Math.floor(y) + "," + Math.floor(z);
+      const id = this.getBlock(x, y, z);
+      if (id === BLOCK.AIR) return false;
+      const next = state && typeof state === "object" ? { ...state } : {};
+      this.blockStates.set(key, next);
+      const saved = this.savedBlocks.get(key);
+      if (saved) saved[4] = next;
+      const c = this.chunkCoordsFromBlock(Math.floor(x), Math.floor(z));
+      this._markDirty(c.cx, c.cz);
+      if (typeof this.onChange === "function") this.onChange();
+      return true;
+    }
+    toggleBlockState(x, y, z) {
+      const id = this.getBlock(x, y, z);
+      if (id !== BLOCK.OAK_DOOR && id !== BLOCK.OAK_TRAPDOOR) return false;
+      const state = this.getBlockState(x, y, z);
+      return this.setBlockState(x, y, z, { ...state, open: !state.open });
+    }
+    isSolid(x, y, z) {
+      const id = this.getBlock(x, y, z);
+      if (id === BLOCK.OAK_LADDER) return false;
+      if ((id === BLOCK.OAK_DOOR || id === BLOCK.OAK_TRAPDOOR) && this.getBlockState(x, y, z).open) return false;
+      return !!getBlockDef(id).solid;
+    }
     isTargetable(x, y, z) { return this.getBlock(x, y, z) !== BLOCK.AIR; }
     groundHeightAt(x, z) { return terrainHeightAt(x, z, this.seed); }
     setSeed(newSeed) {
@@ -1362,9 +1389,9 @@ try {
     { name: "Sticks", output: ITEM.STICK, amount: 4, ingredients: { [BLOCK.PLANKS]: 2 }, station: "inventory", pattern: ["P","P"] },
     { name: "Crafting Table", output: BLOCK.CRAFTING_TABLE, amount: 1, ingredients: { [BLOCK.PLANKS]: 4 }, station: "inventory", pattern: ["PP","PP"] },
     { name: "Chest", output: BLOCK.CHEST, amount: 1, ingredients: { [BLOCK.PLANKS]: 8 }, station: "inventory", pattern: ["PPP","P P","PPP"] },
-    { name: "Oak Door", output: BLOCK.OAK_DOOR, amount: 3, ingredients: { [BLOCK.PLANKS]: 6 }, station: "inventory", pattern: ["PP","PP","PP"] },
-    { name: "Oak Ladder", output: BLOCK.OAK_LADDER, amount: 3, ingredients: { [ITEM.STICK]: 7 }, station: "inventory", pattern: ["S S","SSS","S S"] },
-    { name: "Oak Trapdoor", output: BLOCK.OAK_TRAPDOOR, amount: 2, ingredients: { [BLOCK.PLANKS]: 6 }, station: "inventory", pattern: ["PPP","PPP"] },
+    { name: "Oak Door", output: BLOCK.OAK_DOOR, amount: 3, ingredients: { [BLOCK.PLANKS]: 6 }, station: "table", pattern: ["PP","PP","PP"] },
+    { name: "Oak Ladder", output: BLOCK.OAK_LADDER, amount: 3, ingredients: { [ITEM.STICK]: 7 }, station: "table", pattern: ["S S","SSS","S S"] },
+    { name: "Oak Trapdoor", output: BLOCK.OAK_TRAPDOOR, amount: 2, ingredients: { [BLOCK.PLANKS]: 6 }, station: "table", pattern: ["PPP","PPP"] },
     ...[
       ["Pickaxe", ITEM.WOOD_PICKAXE, ITEM.STONE_PICKAXE, ["MMM"," S "," S "], 3,2],
       ["Axe", ITEM.WOOD_AXE, ITEM.STONE_AXE, ["MM ","MS "," S "], 3,2],
@@ -1422,6 +1449,10 @@ try {
         else { z += stepZ; t = tMZ; tMZ += tDZ; ln = { x: 0, y: 0, z: -stepZ }; }
       }
       return null;
+    }
+    tryInteract() {
+      if (!this.hit) return false;
+      return this.world.toggleBlockState(this.hit.x, this.hit.y, this.hit.z);
     }
     tryBreak(mode) {
       if (!this.hit) return false;
@@ -3077,6 +3108,11 @@ try {
             this.openChest(this.interaction.hit.x,this.interaction.hit.y,this.interaction.hit.z);
           } else if (hitBlock === BLOCK.CRAFTING_TABLE) {
             this.openInventory(true);
+          } else if (hitBlock === BLOCK.OAK_DOOR || hitBlock === BLOCK.OAK_TRAPDOOR) {
+            if (this.interaction.tryInteract()) {
+              const state = this.engine.world.getBlockState(this.interaction.hit.x, this.interaction.hit.y, this.interaction.hit.z);
+              this.showBlockLabel(state.open ? "OPENED" : "CLOSED");
+            }
           } else {
             const placeId = selectedItem === ITEM.OAK_SAPLING ? BLOCK.OAK_SAPLING : (selectedItem === ITEM.GIANT_OAK_SAPLING ? BLOCK.GIANT_OAK_SAPLING : selectedItem);
             const placed = this.interaction.tryPlace(placeId);
