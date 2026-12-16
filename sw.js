@@ -1,6 +1,6 @@
 /* NAIXBOX V9.1.1 service worker. World saves remain untouched in IndexedDB. */
 const CACHE_PREFIX = "naixbox-shell-";
-const CACHE_VERSION = "v9.3.0";
+const CACHE_VERSION = "v9.3.1";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
 // Every file required to boot the app offline must exist in the deployed repository.
@@ -98,7 +98,32 @@ self.addEventListener("fetch", (event) => {
 });
 
 self.addEventListener("message", (event) => {
-  if (event.data && event.data.type === "NAIXBOX_SKIP_WAITING") {
+  if (!event.data) return;
+
+  if (event.data.type === "NAIXBOX_SKIP_WAITING") {
     self.skipWaiting();
+    return;
+  }
+
+  if (event.data.type === "NAIXBOX_GET_STATUS") {
+    event.waitUntil((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const missing = [];
+      for (const path of APP_SHELL) {
+        const url = new URL(path, self.registration.scope).href;
+        const response = await cache.match(url);
+        if (!response) missing.push(path);
+      }
+      const result = {
+        type: "NAIXBOX_STATUS",
+        version: CACHE_VERSION,
+        cacheName: CACHE_NAME,
+        shellReady: missing.length === 0,
+        cachedFiles: APP_SHELL.length - missing.length,
+        totalFiles: APP_SHELL.length,
+        missing
+      };
+      if (event.ports && event.ports[0]) event.ports[0].postMessage(result);
+    })());
   }
 });
