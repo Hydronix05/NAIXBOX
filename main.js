@@ -366,6 +366,22 @@ try {
     const url = canvas.toDataURL("image/png"); BLOCK_ICON_URLS.set(itemId,url); return url;
   }
 
+  function emitTexturedBox(positions,normals,colors,uvs,x,y,z,b,tile,color) {
+    const [x0,y0,z0,x1,y1,z1]=b;
+    const faces=[
+      [[[x1,y0,z0],[x1,y0,z1],[x1,y1,z1],[x1,y1,z0]],[1,0,0]],
+      [[[x0,y0,z1],[x0,y0,z0],[x0,y1,z0],[x0,y1,z1]],[-1,0,0]],
+      [[[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0]],[0,1,0]],
+      [[[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]],[0,-1,0]],
+      [[[x1,y0,z1],[x0,y0,z1],[x0,y1,z1],[x1,y1,z1]],[0,0,1]],
+      [[[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]],[0,0,-1]]
+    ];
+    for(const [quad,normal] of faces) {
+      const uv=[[0,0],[1,0],[1,1],[0,1]];
+      for(let i=0;i<4;i++){const p=quad[i];positions.push(x+p[0],y+p[1],z+p[2]);normals.push(...normal);colors.push(((color>>16)&255)/255,((color>>8)&255)/255,(color&255)/255);uvs.push((tile.x+0.5+uv[i][0]*7)/24,1-(tile.y+0.5+uv[i][1]*7)/BLOCK_ATLAS_HEIGHT);}
+    }
+  }
+
   class Chunk {
     constructor(cx, cz, height, generator) {
       this.cx = cx; this.cz = cz; this.height = height;
@@ -421,35 +437,40 @@ try {
             if (id === BLOCK.OAK_DOOR) {
               const tile = blockAtlasTile(id, "pz");
               const state = world.getBlockState(wx, worldY, wz);
-              const panel = state.open
-                ? [[0.08,0,0.08],[0.08,0,0.92],[0.08,1,0.92],[0.08,1,0.08]]
-                : [[0.08,0,0.08],[0.92,0,0.08],[0.92,1,0.08],[0.08,1,0.08]];
-              const normal = state.open ? [1,0,0] : [0,0,1];
-              this._emitFace(positions,normals,colors,uvs,wx,worldY,wz,panel,normal,def.color,tile);
-              this._emitFace(positions,normals,colors,uvs,wx,worldY,wz,[panel[1],panel[0],panel[3],panel[2]],normal.map(v=>-v),def.color,tile);
+              const face = state.face || "pz";
+              let box;
+              if (!state.open) {
+                box = face === "pz" ? [0.04,0.02,0.43,0.96,0.98,0.57] :
+                  face === "nz" ? [0.04,0.02,0.43,0.96,0.98,0.57] :
+                  face === "px" ? [0.43,0.02,0.04,0.57,0.98,0.96] : [0.43,0.02,0.04,0.57,0.98,0.96];
+              } else {
+                box = face === "pz" || face === "nz" ? [state.hinge === "right" ? 0.82 : 0.04,0.02,0.04,state.hinge === "right" ? 0.96 : 0.18,0.98,0.96]
+                  : [0.04,0.02,state.hinge === "right" ? 0.82 : 0.04,0.96,0.98,state.hinge === "right" ? 0.96 : 0.18];
+              }
+              emitTexturedBox(positions,normals,colors,uvs,wx,worldY,wz,box,tile,def.color);
               continue;
             }
             if (id === BLOCK.OAK_LADDER) {
               const tile = blockAtlasTile(id, "pz");
-              const emitLadderPart = (x0,x1,y0,y1) => {
-                const q = [[x0,y0,0.055],[x1,y0,0.055],[x1,y1,0.055],[x0,y1,0.055]];
-                this._emitFace(positions,normals,colors,uvs,wx,worldY,wz,q,[0,0,1],def.color,tile);
-                this._emitFace(positions,normals,colors,uvs,wx,worldY,wz,[q[1],q[0],q[3],q[2]],[0,0,-1],def.color,tile);
-              };
-              emitLadderPart(0.10,0.22,0.02,0.98);
-              emitLadderPart(0.78,0.90,0.02,0.98);
-              for (let rung=0;rung<5;rung++) { const y0=0.12+rung*0.18; emitLadderPart(0.20,0.80,y0,y0+0.075); }
+              const face = world.getBlockState(wx, worldY, wz).face || "pz";
+              const boxes = [];
+              if (face === "pz" || face === "nz") {
+                const z0 = face === "pz" ? 0.035 : 0.905;
+                boxes.push([0.10,0.02,z0,0.22,0.98,z0+0.06],[0.78,0.02,z0,0.90,0.98,z0+0.06]);
+                for(let rung=0;rung<6;rung++){const y0=0.10+rung*0.16;boxes.push([0.20,y0,z0,0.80,y0+0.075,z0+0.06]);}
+              } else {
+                const x0 = face === "px" ? 0.035 : 0.905;
+                boxes.push([x0,0.02,0.10,x0+0.06,0.98,0.22],[x0,0.02,0.78,x0+0.06,0.98,0.90]);
+                for(let rung=0;rung<6;rung++){const y0=0.10+rung*0.16;boxes.push([x0,y0,0.20,x0+0.06,y0+0.075,0.80]);}
+              }
+              for(const box of boxes) emitTexturedBox(positions,normals,colors,uvs,wx,worldY,wz,box,tile,def.color);
               continue;
             }
             if (id === BLOCK.OAK_TRAPDOOR) {
               const tile = blockAtlasTile(id, "py");
               const state = world.getBlockState(wx, worldY, wz);
-              const top = state.open
-                ? [[0.04,0.04,0.04],[0.96,0.04,0.04],[0.96,0.96,0.04],[0.04,0.96,0.04]]
-                : [[0.04,0.16,0.04],[0.96,0.16,0.04],[0.96,0.16,0.96],[0.04,0.16,0.96]];
-              const normal = state.open ? [0,0,1] : [0,1,0];
-              this._emitFace(positions,normals,colors,uvs,wx,worldY,wz,top,normal,def.color,tile);
-              this._emitFace(positions,normals,colors,uvs,wx,worldY,wz,[top[3],top[2],top[1],top[0]],normal.map(v=>-v),def.color,tile);
+              const box = state.open ? [0.04,0.04,0.84,0.96,0.96,0.96] : [0.04,state.top ? 0.84 : 0.04,0.04,0.96,(state.top ? 0.96 : 0.16),0.96];
+              emitTexturedBox(positions,normals,colors,uvs,wx,worldY,wz,box,tile,def.color);
               continue;
             }
             for (const faceName in FACES) {
@@ -798,15 +819,28 @@ try {
         let onLadder = false;
         const lx = Math.floor(player.position.x), lz = Math.floor(player.position.z);
         const ly0 = Math.floor(player.position.y), ly1 = Math.floor(player.position.y + PLAYER_HEIGHT);
+        const ladderCandidates = [
+          [lx, lz], [Math.floor(player.position.x - PLAYER_HALF_WIDTH - 0.08), lz],
+          [Math.floor(player.position.x + PLAYER_HALF_WIDTH + 0.08), lz],
+          [lx, Math.floor(player.position.z - PLAYER_HALF_WIDTH - 0.08)],
+          [lx, Math.floor(player.position.z + PLAYER_HALF_WIDTH + 0.08)]
+        ];
         for (let yy = ly0; yy <= ly1 && !onLadder; yy++) {
-          for (let xx = lx - 1; xx <= lx + 1 && !onLadder; xx++) {
-            for (let zz = lz - 1; zz <= lz + 1; zz++) {
-              if (this.world.getBlock(xx, yy, zz) === BLOCK.OAK_LADDER) { onLadder = true; break; }
-            }
+          for (const [xx, zz] of ladderCandidates) {
+            if (this.world.getBlock(xx, yy, zz) !== BLOCK.OAK_LADDER) continue;
+            const face = this.world.getBlockState(xx, yy, zz).face || "pz";
+            const touching = face === "pz" ? Math.abs(player.position.z - (zz + 0.06)) < 0.42 :
+              face === "nz" ? Math.abs(player.position.z - (zz + 0.94)) < 0.42 :
+              face === "px" ? Math.abs(player.position.x - (xx + 0.06)) < 0.42 :
+              Math.abs(player.position.x - (xx + 0.94)) < 0.42;
+            if (touching) { onLadder = true; break; }
           }
         }
         if (onLadder) {
-          player.velocityY = intent.jump ? 3.0 : (intent.crouch ? -2.0 : 0);
+          const climbingInput = intent.moveZ < -0.15;
+          if (intent.jump || climbingInput) player.velocityY = 2.4;
+          else if (intent.crouch) player.velocityY = -2.0;
+          else player.velocityY = Math.max(player.velocityY - this.gravity * dt * 0.22, -1.25);
           player.onGround = false;
         } else {
           if (intent.jump && player.onGround) { player.velocityY = this.jumpStrength; player.onGround = false; }
