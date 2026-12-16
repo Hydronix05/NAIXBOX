@@ -896,6 +896,7 @@ try {
       this.pointerLocked = false;
       this._breakRequested = false;
       this._placeRequested = false;
+      this._placeHeld = false;
       this._slotSelect = null;
       this._inventoryToggle = false;
 
@@ -942,7 +943,7 @@ try {
               self._dropRequested = true;
             }
           if (hasBinding("primaryAction", e.code)) self._breakHeld = true;
-          if (hasBinding("secondaryAction", e.code)) self._placeRequested = true;
+          if (hasBinding("secondaryAction", e.code)) { self._placeRequested = true; self._placeHeld = true; }
           if (hasBinding("crouch", e.code) && prefs.crouchToggleEnabled) self._crouchToggled = !self._crouchToggled;
           if (hasBinding("jump", e.code)) {
             self._jumpPressed = true;
@@ -963,6 +964,7 @@ try {
         self.keys.delete(e.code);
         if (hasBinding("zoom", e.code)) self._zoomHeld = false;
         if (hasBinding("primaryAction", e.code)) self._breakHeld = false;
+        if (hasBinding("secondaryAction", e.code)) self._placeHeld = false;
       };
 
       this._onMouseMove = function (e) {
@@ -973,9 +975,9 @@ try {
       this._onMouseDown = function (e) {
         if (!self.enabled) return;
         if (e.button === mouseBinds.firstAction) { self._breakHeld = true; e.preventDefault(); }
-        if (e.button === mouseBinds.secondAction) { self._placeRequested = true; e.preventDefault(); }
+        if (e.button === mouseBinds.secondAction) { self._placeRequested = true; self._placeHeld = true; e.preventDefault(); }
       };
-      this._onMouseUp = function (e) { if (e.button === mouseBinds.firstAction) self._breakHeld = false; };
+      this._onMouseUp = function (e) { if (e.button === mouseBinds.firstAction) self._breakHeld = false; if (e.button === mouseBinds.secondAction) self._placeHeld = false; };
       this._onContextMenu = function (e) { if (self.pointerLocked) e.preventDefault(); };
       this._onPointerLockChange = function () {
         self.pointerLocked = document.pointerLockElement === self.canvas;
@@ -1118,7 +1120,7 @@ try {
         el.addEventListener("pointerup", release); el.addEventListener("pointercancel", release); el.addEventListener("lostpointercapture", release);
       };
       hold(breakBtn, () => { self._breakHeld = true; self.touchMode = true; }, () => { self._breakHeld = false; });
-      if (placeBtn) placeBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); e.stopPropagation(); self._placeRequested = true; self.touchMode = true; });
+      hold(placeBtn, () => { self._placeRequested = true; self._placeHeld = true; self.touchMode = true; }, () => { self._placeHeld = false; });
       hold(jumpBtn, () => {
         self.touchMode = true; self._jumpHeld = true; self._jumpPressed = true;
         const now = performance.now(); if (now - self._lastJumpAt < 320) self._flightToggle = true; self._lastJumpAt = now;
@@ -1144,7 +1146,7 @@ try {
         if (!this._preserveKeysOnDisable) this.keys.clear();
         this._preserveKeysOnDisable = false;
         this._lookDX = 0; this._lookDY = 0;
-        this._breakRequested = false; this._placeRequested = false;
+        this._breakRequested = false; this._placeRequested = false; this._placeHeld = false;
         this._slotSelect = null;
         this._jumpHeld = false; this._jumpPressed = false; this._flightToggle = false;
         this._sprintHeld = false; this._crouchHeld = false; this._crouchToggled = false; this._breakHeld = false;
@@ -1157,7 +1159,7 @@ try {
     }
 
     consumeIntent(mode) {
-      if (!this.enabled) return { moveX: 0, moveZ: 0, jump: false, jumpPressed: false, flightToggle: false, sprint: false, crouch: false, autoJump: prefs.autoJumpEnabled, mode: mode, lookDeltaX: 0, lookDeltaY: 0, breakHeld: false, placeRequested: false, dropRequested: false, slotSelect: null, aimPoint: this._aimPoint };
+      if (!this.enabled) return { moveX: 0, moveZ: 0, jump: false, jumpPressed: false, flightToggle: false, sprint: false, crouch: false, autoJump: prefs.autoJumpEnabled, mode: mode, lookDeltaX: 0, lookDeltaY: 0, breakHeld: false, placeRequested: false, dropRequested: false, placeHeld: false, slotSelect: null, aimPoint: this._aimPoint };
       let moveX = 0, moveZ = 0;
       if (this.touchMode) { moveX = this._touchMoveX; moveZ = this._touchMoveZ; }
       else {
@@ -1176,7 +1178,7 @@ try {
       const zoom = this._zoomHeld || hasBinding("zoom", this.keys);
       this._lookDX = 0; this._lookDY = 0; this._jumpPressed = false; this._flightToggle = false;
       this._placeRequested = false; this._dropRequested = false; this._slotSelect = null; this._cameraCycle = false;
-      return { moveX, moveZ, jump, jumpPressed, flightToggle, cameraCycle, sprint, crouch, zoom, autoJump: prefs.autoJumpEnabled, mode: mode, lookDeltaX: ldx, lookDeltaY: ldy, breakHeld: br, placeRequested: pl, dropRequested: dr, slotSelect: ss, aimPoint: this._aimPoint };
+      return { moveX, moveZ, jump, jumpPressed, flightToggle, cameraCycle, sprint, crouch, zoom, autoJump: prefs.autoJumpEnabled, mode: mode, lookDeltaX: ldx, lookDeltaY: ldy, breakHeld: br, placeRequested: pl, placeHeld: this._placeHeld, dropRequested: dr, slotSelect: ss, aimPoint: this._aimPoint };
     }
   }
 
@@ -2855,7 +2857,8 @@ try {
         if (intent.slotSelect !== null) this.inventory.selectSlot(intent.slotSelect);
         if (intent.dropRequested) this.dropSelectedItem();
         if (this._isEatingApple && this.inventory.getSelectedBlock() !== ITEM.APPLE) this.cancelEatingApple();
-        if (this._isEatingApple) {
+        if (this._isEatingApple && !intent.placeHeld) this.cancelEatingApple();
+        if (this._isEatingApple && intent.placeHeld) {
           this._eatingElapsed += dt;
           const progress = Math.min(1, this._eatingElapsed / this._eatingDuration);
           if (this.el.eatProgressFill) this.el.eatProgressFill.style.width = (progress * 100) + "%";
