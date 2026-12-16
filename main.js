@@ -692,9 +692,19 @@ try {
     }
     toggleBlockState(x, y, z) {
       const id = this.getBlock(x, y, z);
-      if (id !== BLOCK.OAK_DOOR && id !== BLOCK.OAK_TRAPDOOR) return false;
+      if (id === BLOCK.OAK_TRAPDOOR) {
+        const state = this.getBlockState(x, y, z);
+        return this.setBlockState(x, y, z, { ...state, open: !state.open });
+      }
+      if (id !== BLOCK.OAK_DOOR) return false;
       const state = this.getBlockState(x, y, z);
-      return this.setBlockState(x, y, z, { ...state, open: !state.open });
+      const lowerY = state.half === "upper" ? y - 1 : y;
+      const upperY = lowerY + 1;
+      if (this.getBlock(x, lowerY, z) !== BLOCK.OAK_DOOR || this.getBlock(x, upperY, z) !== BLOCK.OAK_DOOR) return false;
+      const next = { ...state, open: !state.open };
+      this.setBlockState(x, lowerY, z, { ...next, half: "lower" });
+      this.setBlockState(x, upperY, z, { ...next, half: "upper" });
+      return true;
     }
     isSolid(x, y, z) {
       const id = this.getBlock(x, y, z);
@@ -1521,6 +1531,11 @@ try {
       const blockId = this.world.getBlock(this.hit.x, this.hit.y, this.hit.z);
       const def = getBlockDef(blockId);
       if (!def.breakable || (mode === "survival" && !def.survivalBreakable)) return false;
+      if (blockId === BLOCK.OAK_DOOR) {
+        const state = this.world.getBlockState(this.hit.x, this.hit.y, this.hit.z);
+        const otherY = state.half === "upper" ? this.hit.y - 1 : this.hit.y + 1;
+        this.world.setBlock(this.hit.x, otherY, this.hit.z, BLOCK.AIR);
+      }
       if (!this.world.setBlock(this.hit.x, this.hit.y, this.hit.z, BLOCK.AIR)) return false;
       return { broken: true, blockId, x: this.hit.x, y: this.hit.y, z: this.hit.z };
     }
@@ -1535,8 +1550,25 @@ try {
         const soil = this.world.getBlock(px, py - 1, pz);
         if (soil !== BLOCK.GRASS && soil !== BLOCK.DIRT) return false;
       }
+      if (blockId === BLOCK.OAK_DOOR) {
+        if (py + 1 > this.world.maxY || this.world.getBlock(px, py + 1, pz) !== BLOCK.AIR) return false;
+        if (this._intersectsPlayer(px, py, pz) || this._intersectsPlayer(px, py + 1, pz)) return false;
+        const face = this.hit.nx !== 0 ? (this.hit.nx > 0 ? "px" : "nx") : (this.hit.nz !== 0 ? (this.hit.nz > 0 ? "pz" : "nz") : "pz");
+        const state = { open: false, face, hinge: "left", half: "lower" };
+        this.world.setBlock(px, py, pz, blockId);
+        this.world.setBlockState(px, py, pz, state);
+        this.world.setBlock(px, py + 1, pz, blockId);
+        this.world.setBlockState(px, py + 1, pz, { ...state, half: "upper" });
+        return true;
+      }
       if (this._intersectsPlayer(px, py, pz)) return false;
       this.world.setBlock(px, py, pz, blockId);
+      if (blockId === BLOCK.OAK_LADDER) {
+        const face = this.hit.nx !== 0 ? (this.hit.nx > 0 ? "px" : "nx") : (this.hit.nz !== 0 ? (this.hit.nz > 0 ? "pz" : "nz") : "pz");
+        this.world.setBlockState(px, py, pz, { face });
+      } else if (blockId === BLOCK.OAK_TRAPDOOR) {
+        this.world.setBlockState(px, py, pz, { open: false, top: this.hit.ny < 0, face: this.hit.nx ? "x" : "z" });
+      }
       return true;
     }
     _intersectsPlayer(bx, by, bz) {
