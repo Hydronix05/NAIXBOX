@@ -1455,19 +1455,19 @@ html, body {
   white-space:nowrap;
   transform:none;
 }
-#hud .health-status { left:calc(50% - 250px); }
-#hud .hunger-status { left:auto; right:calc(50% - 250px); }
+#hud .health-status { left:calc(50% - 273.5px); }
+#hud .hunger-status { left:auto; right:calc(50% - 273.5px); }
 #hud .health-track, #hud .hunger-track { width:100px; height:7px; overflow:hidden; border-radius:5px; background:rgba(255,255,255,.18); }
 #hud .health-track > div { width:100%; height:100%; background:#d94b4b; transition:width 180ms linear; }
 #hud .hunger-track > div { background:#d69b42; }
 @media(max-width:900px) {
-  #hud .health-status { left:calc(50% - 220px); }
-  #hud .hunger-status { right:calc(50% - 220px); }
+  #hud .health-status { left:calc(50% - 247px); }
+  #hud .hunger-status { right:calc(50% - 247px); }
 }
 @media(max-width:520px) {
   #hud .health-status, #hud .hunger-status { bottom:calc(8px + var(--slot-size) + 24px); gap:5px; padding:4px 6px; font-size:8px; }
-  #hud .health-status { left:calc(50% - 205px); }
-  #hud .hunger-status { right:calc(50% - 205px); }
+  #hud .health-status { left:calc(50% - 213px); }
+  #hud .hunger-status { right:calc(50% - 213px); }
   #hud .health-track, #hud .hunger-track { width:66px; }
 }
 @media(pointer:coarse) {
