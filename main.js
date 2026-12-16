@@ -227,7 +227,9 @@ try {
               if (distance <= 1) {
                 // Keep puddles away from tree trunks.
                 if (treeBlockAt(wx, groundY + 1, wz, seed) !== BLOCK.AIR) continue;
-                const floorY = groundY - depth;
+                const floorY = groundY - depth - 1;
+                // Remove the grass cap and fill the 2–3 block-deep basin.
+                chunk.data[chunk._index(lx, groundY - MIN_WORLD_Y, lz)] = BLOCK.AIR;
                 for (let wy = floorY + 1; wy < groundY; wy++) {
                   if (wy <= MIN_WORLD_Y || wy > MAX_WORLD_Y) continue;
                   chunk.data[chunk._index(lx, wy - MIN_WORLD_Y, lz)] = BLOCK.WATER;
