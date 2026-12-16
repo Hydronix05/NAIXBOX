@@ -3,9 +3,12 @@ import { settings, keybinds, mouseBinds, prefs, saveSettings, hasBinding } from 
 import * as THREE from "./three.module.js";
 import { BLOCK, BLOCK_DEFINITIONS, getBlockDef } from "./blocks.js";
 
-const ITEM = Object.freeze({ STICK: 100, WOOD_PICKAXE: 101, WOOD_AXE: 102, WOOD_SWORD: 103, WOOD_SHOVEL: 104, WOOD_HOE: 105, STONE_PICKAXE: 111, STONE_AXE: 112, STONE_SWORD: 113, STONE_SHOVEL: 114, STONE_HOE: 115 });
+const ITEM = Object.freeze({ STICK: 100, WOOD_PICKAXE: 101, WOOD_AXE: 102, WOOD_SWORD: 103, WOOD_SHOVEL: 104, WOOD_HOE: 105, APPLE: 106, OAK_SAPLING: 107, GIANT_OAK_SAPLING: 108, STONE_PICKAXE: 111, STONE_AXE: 112, STONE_SWORD: 113, STONE_SHOVEL: 114, STONE_HOE: 115 });
 const ITEM_DEFS = Object.freeze({
-  [ITEM.STICK]: { name: "Stick", type: "material", maxStack: 64 },
+  [ITEM.STICK]: { name: "Stick", type: "material", maxStack: 64, color: 0x8a5b32 },
+  [ITEM.APPLE]: { name: "Apple", type: "material", maxStack: 64, color: 0xc83b32 },
+  [ITEM.OAK_SAPLING]: { name: "Oak Sapling", type: "material", maxStack: 64, color: 0x5f9b3c },
+  [ITEM.GIANT_OAK_SAPLING]: { name: "Giant Oak Sapling", type: "material", maxStack: 64, color: 0x2f7135 },
   [ITEM.WOOD_PICKAXE]: { name: "Wooden Pickaxe", type: "tool", tool: "pickaxe", tier: "wood", maxDurability: 59 },
   [ITEM.WOOD_AXE]: { name: "Wooden Axe", type: "tool", tool: "axe", tier: "wood", maxDurability: 59 },
   [ITEM.WOOD_SWORD]: { name: "Wooden Sword", type: "tool", tool: "sword", tier: "wood", maxDurability: 59 },
@@ -1320,8 +1323,9 @@ try {
   class DropManager {
     constructor(scene, world) { this.scene = scene; this.world = world; this.items = []; this.geometry = new THREE.BoxGeometry(0.28, 0.28, 0.28); }
     spawn(blockId, x, y, z, restoredCenterY = null) {
-      const def = getBlockDef(blockId);
-      const material = new THREE.MeshLambertMaterial({ color: def.color });
+      const itemDef = itemDefinition(blockId);
+      const def = itemDef || getBlockDef(blockId);
+      const material = new THREE.MeshLambertMaterial({ color: def.color ?? getBlockDef(blockId).color });
       const mesh = new THREE.Mesh(this.geometry, material);
       mesh.position.set(x + 0.5, restoredCenterY === null ? y + 0.72 : restoredCenterY, z + 0.5);
       mesh.rotation.set(Math.random() * 0.35, Math.random() * Math.PI * 2, Math.random() * 0.35);
@@ -1366,7 +1370,10 @@ try {
         const dx = item.mesh.position.x - player.x;
         const dy = item.mesh.position.y - (player.y + 0.8);
         const dz = item.mesh.position.z - player.z;
-        if (dx * dx + dy * dy + dz * dz < 2.25 && inventory.addBlock(item.blockId)) this._remove(i);
+        if (dx * dx + dy * dy + dz * dz < 2.25) {
+          const collected = itemDefinition(item.blockId) ? inventory.addItem(item.blockId) : inventory.addBlock(item.blockId);
+          if (collected) this._remove(i);
+        }
       }
     }
     _remove(index) {
@@ -2733,7 +2740,15 @@ try {
                 const heldId = this.inventory.getSelectedBlock(); const heldTool = itemDefinition(heldId);
                 const isStone = result.blockId === BLOCK.STONE;
                 const hasCorrectTool = heldTool && ((heldTool.tool === "pickaxe" && [BLOCK.STONE,BLOCK.COBBLESTONE].includes(result.blockId)) || (heldTool.tool === "axe" && [BLOCK.WOOD,BLOCK.PLANKS,BLOCK.CRAFTING_TABLE].includes(result.blockId)) || (heldTool.tool === "shovel" && [BLOCK.DIRT,BLOCK.GRASS].includes(result.blockId)) || (heldTool.tool === "hoe" && result.blockId === BLOCK.LEAVES));
-                if (!isStone || hasCorrectTool) this.engine.drops.spawn(isStone ? BLOCK.COBBLESTONE : result.blockId, result.x, result.y, result.z);
+                if (result.blockId === BLOCK.LEAVES) {
+                  // Independent oak-leaf loot rolls use familiar Minecraft-style rates.
+                  if (Math.random() < 0.05) this.engine.drops.spawn(ITEM.OAK_SAPLING, result.x, result.y, result.z);
+                  if (Math.random() < 0.001) this.engine.drops.spawn(ITEM.GIANT_OAK_SAPLING, result.x, result.y, result.z);
+                  if (Math.random() < 0.02) this.engine.drops.spawn(ITEM.STICK, result.x, result.y, result.z);
+                  if (Math.random() < 0.005) this.engine.drops.spawn(ITEM.APPLE, result.x, result.y, result.z);
+                } else if (!isStone || hasCorrectTool) {
+                  this.engine.drops.spawn(isStone ? BLOCK.COBBLESTONE : result.blockId, result.x, result.y, result.z);
+                }
                 if (heldTool) this.inventory.damageSelectedTool();
               }
               this._resetBreaking();
