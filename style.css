@@ -1357,3 +1357,48 @@ html, body {
 @media (pointer:coarse) {
   .block-label { bottom:calc(env(safe-area-inset-bottom) + 8px + var(--slot-size) + 20px); }
 }
+
+
+/* Keep item artwork crisp and fully visible in every inventory slot. */
+.slot { isolation:isolate; }
+.slot-fill {
+  inset:0;
+  z-index:1;
+  display:block;
+  opacity:1;
+  background-repeat:no-repeat !important;
+  background-position:center !important;
+  background-size:100% 100% !important;
+  image-rendering:pixelated;
+  pointer-events:none;
+}
+.slot-count { z-index:2; }
+
+/* Selected item label stays above the hotbar without being covered by HUD layers. */
+#hud .block-label {
+  position:absolute;
+  left:50%;
+  bottom:calc(20px + var(--slot-size) + 24px);
+  transform:translateX(-50%);
+  z-index:12;
+  display:block;
+  min-height:15px;
+  padding:5px 10px;
+  border:1px solid rgba(180,190,205,.35);
+  border-radius:6px;
+  color:#fff;
+  background:rgba(10,12,16,.88);
+  font:700 12px/1.2 var(--font);
+  text-align:center;
+  text-transform:none;
+  letter-spacing:.3px;
+  white-space:nowrap;
+  opacity:0;
+  visibility:hidden;
+  transition:opacity 120ms ease, visibility 120ms ease;
+  pointer-events:none;
+}
+#hud .block-label.visible { opacity:1; visibility:visible; }
+@media (pointer:coarse) {
+  #hud .block-label { bottom:calc(env(safe-area-inset-bottom) + 8px + var(--slot-size) + 24px); }
+}
