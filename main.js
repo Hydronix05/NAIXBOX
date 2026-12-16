@@ -1497,7 +1497,7 @@ try {
               if(Math.abs(dirs[axis])<1e-9) { if(origins[axis]<lo[axis]||origins[axis]>hi[axis]){near=Infinity;break;} continue; }
               let a=(lo[axis]-origins[axis])/dirs[axis],b=(hi[axis]-origins[axis])/dirs[axis];
               let sign=-Math.sign(dirs[axis]);
-              if(a>b){const tmp=a;a=b;b=tmp;sign=-sign;}
+              if(a>b){const tmp=a;a=b;b=tmp;}
               if(a>near){near=a;normal={x:0,y:0,z:0};if(axis===0)normal.x=sign;else if(axis===1)normal.y=sign;else normal.z=sign;}
               far=Math.min(far,b);
               if(near>far){near=Infinity;break;}
