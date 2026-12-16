@@ -866,8 +866,9 @@ try {
           if (hasBinding("cameraCycle", e.code)) self._cameraCycle = true;
           if (hasBinding("dropItem", e.code)) {
               e.preventDefault();
-              const game = window.__naixbox && window.__naixbox.game;
-              if (game && game.state === STATES.PLAYING && !game._inventoryOpen) game.dropSelectedItem();
+              // Queue the action for the next gameplay frame. This keeps dropping
+              // on the same input-consumption path as placement and other actions.
+              self._dropRequested = true;
             }
           if (hasBinding("primaryAction", e.code)) self._breakHeld = true;
           if (hasBinding("secondaryAction", e.code)) self._placeRequested = true;
