@@ -1,5 +1,5 @@
 // NAIXBOX block registry. Numeric IDs are stable world/save identifiers.
-export const BLOCK = Object.freeze({ AIR: 0, STONE: 1, GRASS: 2, DIRT: 3, WOOD: 4, LEAVES: 5, BEDROCK: 6, COBBLESTONE: 7, PLANKS: 8, CRAFTING_TABLE: 9, OAK_SAPLING: 10, GIANT_OAK_SAPLING: 11, CHEST: 12, OAK_DOOR: 13, OAK_LADDER: 14, OAK_TRAPDOOR: 15 });
+export const BLOCK = Object.freeze({ AIR: 0, STONE: 1, GRASS: 2, DIRT: 3, WOOD: 4, LEAVES: 5, BEDROCK: 6, COBBLESTONE: 7, PLANKS: 8, CRAFTING_TABLE: 9, OAK_SAPLING: 10, GIANT_OAK_SAPLING: 11, CHEST: 12, OAK_DOOR: 13, OAK_LADDER: 14, OAK_TRAPDOOR: 15, SAND: 16, SANDSTONE: 17, GRAVEL: 18, CLAY: 19, WATER: 20 });
 
 // 8x8 nearest-neighbour pixel patterns. Digits index each block's palette.
 const pixels = rows => rows.join("").split("").map(Number);
@@ -47,6 +47,11 @@ const oakLadder = pixels([
   "10000001",
   "12222221"
 ]);
+const sand = pixels(["00010000","00111000","01000100","00001000","00100010","00010000","01000010","00001000"]);
+const sandstone = pixels(["00000000","00100100","00000000","11111111","00000000","00100100","00000000","11111111"]);
+const gravel = pixels(["01000100","10001001","00100010","01010000","10000100","00101001","01000010","10010000"]);
+const clay = pixels(["00010000","00100010","00001000","01000100","00010010","00100000","10001000","00000100"]);
+const water = pixels(["00000000","00100100","00000000","01000010","00000000","00100100","00000000","01000010"]);
 const oakTrapdoor = pixels([
   "11111111",
   "12222221",
@@ -122,7 +127,12 @@ export const BLOCK_DEFINITIONS = Object.freeze([
   { id: BLOCK.CHEST, key: "chest", displayName: "Chest", solid: true, transparent: false, breakable: true, survivalBreakable: true, breakTime: 1.2, color: 0x9a642e, palette: [0x70451f,0x98602c,0xbd8748,0xe0b477], pixels: chestSide, topPixels: chestTop, topPalette: [0x70451f,0x98602c,0xbd8748,0xe0b477] },
   { id: BLOCK.OAK_DOOR, key: "oak_door", displayName: "Oak Door", solid: true, transparent: true, breakable: true, survivalBreakable: true, breakTime: 1.0, color: 0x9a713f, palette: [0x4b2d19,0x70451f,0xb47a43,0xe0b477], pixels: oakDoor },
   { id: BLOCK.OAK_LADDER, key: "oak_ladder", displayName: "Oak Ladder", solid: false, transparent: true, breakable: true, survivalBreakable: true, breakTime: 0.35, color: 0x9a713f, palette: [0x4b2d19,0x70451f,0xbd8748,0xe0b477], pixels: oakLadder },
-  { id: BLOCK.OAK_TRAPDOOR, key: "oak_trapdoor", displayName: "Oak Trapdoor", solid: true, transparent: true, breakable: true, survivalBreakable: true, breakTime: 0.8, color: 0x9a713f, palette: [0x4b2d19,0x70451f,0xb47a43,0xe0b477], pixels: oakTrapdoor }
+  { id: BLOCK.OAK_TRAPDOOR, key: "oak_trapdoor", displayName: "Oak Trapdoor", solid: true, transparent: true, breakable: true, survivalBreakable: true, breakTime: 0.8, color: 0x9a713f, palette: [0x4b2d19,0x70451f,0xb47a43,0xe0b477], pixels: oakTrapdoor },
+  { id: BLOCK.SAND, key: "sand", displayName: "Sand", solid: true, transparent: false, breakable: true, survivalBreakable: true, breakTime: 0.35, color: 0xd8c58a, palette: [0xd8c58a,0xc8b477,0xe7d69b], pixels: sand },
+  { id: BLOCK.SANDSTONE, key: "sandstone", displayName: "Sandstone", solid: true, transparent: false, breakable: true, survivalBreakable: true, breakTime: 1.2, color: 0xc5ad78, palette: [0xc5ad78,0xb69b67,0xd8c18b], pixels: sandstone },
+  { id: BLOCK.GRAVEL, key: "gravel", displayName: "Gravel", solid: true, transparent: false, breakable: true, survivalBreakable: true, breakTime: 0.45, color: 0x88877f, palette: [0x88877f,0x74736d,0xa09f96], pixels: gravel },
+  { id: BLOCK.CLAY, key: "clay", displayName: "Clay", solid: true, transparent: false, breakable: true, survivalBreakable: true, breakTime: 0.6, color: 0x9a9b91, palette: [0x9a9b91,0x85877f,0xb0b0a4], pixels: clay },
+  { id: BLOCK.WATER, key: "water", displayName: "Water", solid: false, transparent: true, breakable: false, survivalBreakable: false, color: 0x4c9dc4, palette: [0x4c9dc4,0x3d83ae,0x72b8d5], pixels: water }
 ]);
 
 const registry = new Map(BLOCK_DEFINITIONS.map(definition => [definition.id, Object.freeze({ ...definition })]));
