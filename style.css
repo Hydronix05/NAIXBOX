@@ -1409,3 +1409,30 @@ html, body {
 @media (pointer:coarse) {
   #hud .block-label { bottom:calc(env(safe-area-inset-bottom) + 8px + var(--slot-size) + 24px); }
 }
+
+
+/* Keep hunger beside the hotbar instead of overlapping the player name. */
+#hud .hunger-status {
+  left:auto;
+  right:calc(50% - 250px);
+  bottom:calc(20px + var(--slot-size) + 20px);
+  transform:none;
+}
+@media (max-width:900px) {
+  #hud .hunger-status { right:calc(50% - 220px); }
+}
+@media (max-width:520px) {
+  #hud .hunger-status {
+    right:calc(50% - 205px);
+    bottom:calc(8px + var(--slot-size) + 18px);
+    gap:5px;
+    padding:4px 6px;
+    font-size:8px;
+  }
+  #hud .hunger-track { width:66px; }
+}
+@media (pointer:coarse) {
+  #hud .hunger-status {
+    bottom:calc(env(safe-area-inset-bottom) + 8px + var(--slot-size) + 18px);
+  }
+}
