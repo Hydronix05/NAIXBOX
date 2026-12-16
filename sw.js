@@ -72,20 +72,8 @@ self.addEventListener("fetch", (event) => {
         await cache.match(new URL("./", self.registration.scope).href);
 
       if (cachedPage) {
-        // Refresh the cached page in the background when a connection exists.
-        event.waitUntil((async () => {
-          try {
-            const response = await fetch(request);
-            if (response && response.ok) {
-              await cache.put(
-                new URL("./index.html", self.registration.scope).href,
-                response.clone()
-              );
-            }
-          } catch (_) {
-            // Offline is expected; the cached game remains available.
-          }
-        })());
+        // The next service-worker install refreshes the shell atomically.
+        // Returning this cached page immediately keeps offline startup fast.
         return cachedPage;
       }
 
