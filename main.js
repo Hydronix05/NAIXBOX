@@ -1534,7 +1534,7 @@ try {
     tryPlace(blockId) {
       if (!this.hit) return false;
       const isSapling = blockId === BLOCK.OAK_SAPLING || blockId === BLOCK.GIANT_OAK_SAPLING;
-      if (!(blockId >= BLOCK.STONE && blockId <= BLOCK.OAK_TRAPDOOR) && !isSapling) return false;
+      if (!(blockId >= BLOCK.STONE && blockId <= BLOCK.WATER) && !isSapling) return false;
       const px = this.hit.x + this.hit.nx, py = this.hit.y + this.hit.ny, pz = this.hit.z + this.hit.nz;
       if (!this.world.isInsideWorld(px, py, pz)) return false;
       if (this.world.getBlock(px, py, pz) !== BLOCK.AIR) return false;
