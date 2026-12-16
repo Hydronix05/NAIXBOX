@@ -203,46 +203,65 @@ try {
         }
       }
 
-      // Small seed-stable puddles are generated from world-space grid cells.
-      // Each chunk checks nearby cells, so puddles crossing chunk borders match.
-      const PUDDLE_GRID = 24;
-      const PUDDLE_REACH = 3;
-      const pgx0 = Math.floor((px - PUDDLE_REACH) / PUDDLE_GRID);
-      const pgx1 = Math.floor((px + sizeX - 1 + PUDDLE_REACH) / PUDDLE_GRID);
-      const pgz0 = Math.floor((pz - PUDDLE_REACH) / PUDDLE_GRID);
-      const pgz1 = Math.floor((pz + sizeZ - 1 + PUDDLE_REACH) / PUDDLE_GRID);
+      // Small, seed-stable Minecraft-style ponds. World-grid placement keeps
+      // the same shoreline when a pond crosses a chunk boundary.
+      const POND_GRID = 36;
+      const POND_REACH = 7;
+      const pgx0 = Math.floor((px - POND_REACH) / POND_GRID);
+      const pgx1 = Math.floor((px + sizeX - 1 + POND_REACH) / POND_GRID);
+      const pgz0 = Math.floor((pz - POND_REACH) / POND_GRID);
+      const pgz1 = Math.floor((pz + sizeZ - 1 + POND_REACH) / POND_GRID);
       for (let pgx = pgx0; pgx <= pgx1; pgx++) {
         for (let pgz = pgz0; pgz <= pgz1; pgz++) {
-          if (hash2(pgx, pgz, seed + 48121) > 0.22) continue;
-          const centerX = pgx * PUDDLE_GRID + 5 + Math.floor(hash2(pgx, pgz, seed + 48122) * 14);
-          const centerZ = pgz * PUDDLE_GRID + 5 + Math.floor(hash2(pgx, pgz, seed + 48123) * 14);
-          const radiusX = 1 + Math.floor(hash2(pgx, pgz, seed + 48124) * 2);
-          const radiusZ = 1 + Math.floor(hash2(pgx, pgz, seed + 48125) * 2);
-          const depth = 2 + Math.floor(hash2(pgx, pgz, seed + 48126) * 2);
-          // A single center check avoids repeatedly scanning nearby tree cells.
-          if (treeBlockAt(centerX, terrainHeightAt(centerX, centerZ, seed) + 1, centerZ, seed) !== BLOCK.AIR) continue;
-          for (let wx = Math.max(px, centerX - radiusX - 1); wx <= Math.min(px + sizeX - 1, centerX + radiusX + 1); wx++) {
-            for (let wz = Math.max(pz, centerZ - radiusZ - 1); wz <= Math.min(pz + sizeZ - 1, centerZ + radiusZ + 1); wz++) {
+          if (hash2(pgx, pgz, seed + 48121) > 0.32) continue;
+          const centerX = pgx * POND_GRID + 9 + Math.floor(hash2(pgx, pgz, seed + 48122) * 18);
+          const centerZ = pgz * POND_GRID + 9 + Math.floor(hash2(pgx, pgz, seed + 48123) * 18);
+          const radiusX = 3 + Math.floor(hash2(pgx, pgz, seed + 48124) * 3);
+          const radiusZ = 3 + Math.floor(hash2(pgx, pgz, seed + 48125) * 3);
+          const waterLevel = terrainHeightAt(centerX, centerZ, seed) - 1;
+          // Avoid placing a pond directly through a generated tree.
+          if (treeBlockAt(centerX, waterLevel + 1, centerZ, seed) !== BLOCK.AIR) continue;
+
+          const minX = Math.max(px, centerX - radiusX - 2);
+          const maxX = Math.min(px + sizeX - 1, centerX + radiusX + 2);
+          const minZ = Math.max(pz, centerZ - radiusZ - 2);
+          const maxZ = Math.min(pz + sizeZ - 1, centerZ + radiusZ + 2);
+          for (let wx = minX; wx <= maxX; wx++) {
+            for (let wz = minZ; wz <= maxZ; wz++) {
               const dx = (wx - centerX) / radiusX;
               const dz = (wz - centerZ) / radiusZ;
-              const distance = dx * dx + dz * dz;
+              const angleNoise = (hash2(wx, wz, seed + 48128) - 0.5) * 0.20;
+              const distance = dx * dx + dz * dz + angleNoise;
               const lx = wx - px, lz = wz - pz;
               const groundY = surfaceHeights[lx * sizeZ + lz];
-              if (distance <= 1) {
-                const floorY = groundY - depth - 1;
-                // Remove the grass cap and fill the 2–3 block-deep basin.
-                chunk.data[chunk._index(lx, groundY - MIN_WORLD_Y, lz)] = BLOCK.AIR;
-                for (let wy = floorY + 1; wy < groundY; wy++) {
-                  if (wy <= MIN_WORLD_Y || wy > MAX_WORLD_Y) continue;
-                  chunk.data[chunk._index(lx, wy - MIN_WORLD_Y, lz)] = BLOCK.WATER;
+              const topIndex = chunk._index(lx, groundY - MIN_WORLD_Y, lz);
+
+              if (distance <= 0.78) {
+                // Deep center, shallower near the bank; water tops share one
+                // world-space height so the pond reads as a calm, level pool.
+                const depth = distance < 0.30 ? 3 : (distance < 0.58 ? 2 : 1);
+                const floorY = waterLevel - depth;
+                for (let wy = Math.max(MIN_WORLD_Y + 1, floorY + 1); wy <= waterLevel; wy++) {
+                  if (wy > groundY) {
+                    chunk.data[chunk._index(lx, wy - MIN_WORLD_Y, lz)] = BLOCK.WATER;
+                  } else if (wy === waterLevel) {
+                    chunk.data[chunk._index(lx, wy - MIN_WORLD_Y, lz)] = BLOCK.WATER;
+                  } else if (wy > floorY) {
+                    chunk.data[chunk._index(lx, wy - MIN_WORLD_Y, lz)] = BLOCK.WATER;
+                  }
                 }
-                // The floor remains dirt; the surface ring is handled below.
-              } else if (distance <= 2.15) {
-                const topIndex = chunk._index(lx, groundY - MIN_WORLD_Y, lz);
-                if (chunk.data[topIndex] === BLOCK.GRASS) {
-                  const edgeRoll = hash2(wx, wz, seed + 48127);
-                  chunk.data[topIndex] = edgeRoll < 0.42 ? BLOCK.SAND : (edgeRoll < 0.76 ? BLOCK.GRAVEL : BLOCK.CLAY);
+                // Clear any raised terrain above the flat water surface.
+                for (let wy = waterLevel + 1; wy <= groundY; wy++) {
+                  chunk.data[chunk._index(lx, wy - MIN_WORLD_Y, lz)] = BLOCK.AIR;
                 }
+                // Keep a natural dirt floor under the water.
+                const floorIndex = chunk._index(lx, Math.max(0, floorY - MIN_WORLD_Y), lz);
+                chunk.data[floorIndex] = BLOCK.DIRT;
+              } else if (distance <= 1.18 && chunk.data[topIndex] === BLOCK.GRASS) {
+                // Uneven grassy/sandy rim around the shoreline.
+                const edgeRoll = hash2(wx, wz, seed + 48127);
+                if (edgeRoll < 0.20) chunk.data[topIndex] = BLOCK.SAND;
+                else if (edgeRoll < 0.30) chunk.data[topIndex] = BLOCK.GRAVEL;
               }
             }
           }
@@ -1772,6 +1791,7 @@ try {
       this.world = world;
       this.drops.world = world;
       this._chunkWorkFrame = 0;
+      this._preloading = false;
     }
     _rebuildChunk(cx, cz, chunk) {
       const key = cx + "," + cz;
@@ -1820,6 +1840,7 @@ try {
       }
     }
     _processChunkWork() {
+      if (this._preloading) return;
       this._chunkWorkFrame++;
       // Alternate generation and meshing so a frame never pays for both.
       const rebuildFirst = (this._chunkWorkFrame % 2) === 0;
@@ -1842,6 +1863,43 @@ try {
         }
       }
       this._pruneUnloaded();
+    }
+    async preloadRenderDistance(onProgress) {
+      this._preloading = true;
+      const radius = this.world.renderDistanceChunks;
+      const total = (radius * 2 + 1) * (radius * 2 + 1);
+      let created = 0, meshed = 0;
+      const yieldFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
+      try {
+        while (this.world._pendingChunkQueue.length || this.world._dirtyChunks.size) {
+          if (this.world._pendingChunkQueue.length) {
+            created += this.world.processPendingChunkQueue(1);
+            if (onProgress) onProgress(created, meshed, total, "Generating terrain");
+            await yieldFrame();
+          }
+          const dirty = this.world.takeDirtyChunks(1);
+          if (dirty.length) {
+            const entry = dirty[0];
+            this._rebuildChunk(entry.cx, entry.cz, entry.chunk);
+            meshed++;
+            if (onProgress) onProgress(created, meshed, total, "Building world meshes");
+            await yieldFrame();
+          }
+        }
+        // Neighbor chunks can mark already-built chunks dirty as they arrive.
+        while (this.world._dirtyChunks.size) {
+          const dirty = this.world.takeDirtyChunks(1);
+          if (!dirty.length) break;
+          const entry = dirty[0];
+          this._rebuildChunk(entry.cx, entry.cz, entry.chunk);
+          meshed++;
+          if (onProgress) onProgress(created, meshed, total, "Finishing nearby chunks");
+          await yieldFrame();
+        }
+        if (onProgress) onProgress(total, total, total, "World ready");
+      } finally {
+        this._preloading = false;
+      }
     }
     startLoop() {
       if (this.running) return;
@@ -1902,6 +1960,10 @@ try {
         loadingScreen: document.getElementById("loading-screen"),
         loadingFill: document.getElementById("loading-fill"),
         loadingLabel: document.getElementById("loading-label"),
+        worldLoading: document.getElementById("world-loading-screen"),
+        worldLoadingFill: document.getElementById("world-loading-fill"),
+        worldLoadingLabel: document.getElementById("world-loading-label"),
+        worldLoadingCount: document.getElementById("world-loading-count"),
         menuScreen: document.getElementById("menu-screen"),
         hud: document.getElementById("hud"),
         stats: document.getElementById("stats"),
@@ -2708,6 +2770,21 @@ try {
         this.player.position.x = record.player.x; this.player.position.y = record.player.y; this.player.position.z = record.player.z; this.player.yaw = Number(record.player.yaw) || 0; this.player.pitch = Number(record.player.pitch) || 0; this.player.flying = !!record.player.flying; this.player.velocityY = 0; this.player.onGround = false; this.player._fallPeakY = this.player.position.y; this.player.crouching = !!record.player.crouching;
       } else this.placePlayerAtSpawn();
       this.engine.setPlayerBlockPosition(this.player.position.x, this.player.position.z);
+      this.el.worldLoading.classList.remove("hidden");
+      this.el.worldLoadingFill.style.width = "0%";
+      this.el.worldLoadingLabel.textContent = "Preparing nearby terrain";
+      this.el.worldLoadingCount.textContent = "0 / " + ((this.engine.world.renderDistanceChunks * 2 + 1) ** 2) + " chunks";
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      await this.engine.preloadRenderDistance((created, meshed, total, label) => {
+        const percent = Math.min(100, Math.round(((created + meshed) / (total * 2)) * 100));
+        this.el.worldLoadingFill.style.width = percent + "%";
+        this.el.worldLoadingLabel.textContent = label;
+        this.el.worldLoadingCount.textContent = Math.min(created, total) + " / " + total + " chunks generated · " + Math.min(meshed, total) + " meshed";
+      });
+      this.el.worldLoadingFill.style.width = "100%";
+      this.el.worldLoadingLabel.textContent = "Ready";
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      this.el.worldLoading.classList.add("hidden");
       this._lastTrackedPosition = { x: this.player.position.x, y: this.player.position.y, z: this.player.position.z, yaw: this.player.yaw, pitch: this.player.pitch, flying: !!this.player.flying, crouching: !!this.player.crouching };
       this.updateHealthUI(); this.updateHungerUI();
       this.refreshInventoryUI(); this.refreshCraftingRecipes(); this.updateSeedDisplay(); this.setState(STATES.PLAYING);
