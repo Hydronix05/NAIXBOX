@@ -10,7 +10,7 @@ export const keybinds = {
   forward: ["KeyW", "ArrowUp"], back: ["KeyS", "ArrowDown"],
   left: ["KeyA", "ArrowLeft"], right: ["KeyD", "ArrowRight"],
   jump: ["Space"], sprint: ["ShiftLeft", "ShiftRight"],
-  crouch: ["KeyC", "ControlLeft"], inventory: ["KeyE"],
+  crouch: ["KeyC", "ControlLeft"], inventory: ["KeyE", "Tab"],
   cameraCycle: ["KeyP"], zoom: ["KeyV"], dropItem: ["KeyQ"],
   primaryAction: ["KeyR"], secondaryAction: ["KeyF"],
   hotbar1: ["Digit1"], hotbar2: ["Digit2"], hotbar3: ["Digit3"],
