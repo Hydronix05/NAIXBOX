@@ -63,21 +63,22 @@ const FULL_CUBE = Object.freeze([[0,0,0,16,16,16]]);
 const SHAPE_REGISTRY = Object.freeze({
   [BLOCK.OAK_DOOR]: (state={}) => {
     const face=state.face||"pz", open=!!state.open, left=state.hinge!=="right";
-    if(face==="px"||face==="nx") return [[open?(left?0:14):6,0,0,open?(left?2:16):10,16,16]];
-    return [[0,0,open?(left?0:14):6,16,16,open?(left?2:16):10]];
+    // Closed panel spans the doorway; opening rotates its thin edge onto a side.
+    if(face==="px"||face==="nx") {
+      if(!open) return [[6,0,0,10,16,16]];
+      return [[0,0,left?0:14,16,16,left?2:16]];
+    }
+    if(!open) return [[0,0,6,16,16,10]];
+    return [[left?0:14,0,0,left?2:16,16,16]];
   },
   [BLOCK.OAK_LADDER]: (state={}) => {
-    const face=state.face||"pz", boxes=[];
-    if(face==="pz"||face==="nz") {
-      const z=face==="pz"?0:15;
-      boxes.push([2,0,z,4,16,z+1],[12,0,z,14,16,z+1]);
-      for(let y=2;y<16;y+=3) boxes.push([4,y,z,12,Math.min(16,y+1),z+1]);
-    } else {
-      const x=face==="px"?0:15;
-      boxes.push([x,0,2,x+1,16,4],[x,0,12,x+1,16,14]);
-      for(let y=2;y<16;y+=3) boxes.push([x,y,4,x+1,Math.min(16,y+1),12]);
-    }
-    return boxes;
+    // One shallow shape keeps the ladder cheap to render; its pixel texture
+    // supplies the rails and rungs without creating many separate meshes.
+    const face=state.face||"pz";
+    if(face==="pz") return [[0,0,0,16,16,1]];
+    if(face==="nz") return [[0,0,15,16,16,16]];
+    if(face==="px") return [[0,0,0,1,16,16]];
+    return [[15,0,0,16,16,16]];
   },
   [BLOCK.OAK_TRAPDOOR]: (state={}) => {
     if(state.open) {
