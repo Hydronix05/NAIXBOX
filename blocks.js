@@ -1,5 +1,5 @@
 // NAIXBOX block registry. Numeric IDs are stable world/save identifiers.
-export const BLOCK = Object.freeze({ AIR: 0, STONE: 1, GRASS: 2, DIRT: 3, WOOD: 4, LEAVES: 5, BEDROCK: 6, COBBLESTONE: 7, PLANKS: 8, CRAFTING_TABLE: 9 });
+export const BLOCK = Object.freeze({ AIR: 0, STONE: 1, GRASS: 2, DIRT: 3, WOOD: 4, LEAVES: 5, BEDROCK: 6, COBBLESTONE: 7, PLANKS: 8, CRAFTING_TABLE: 9, OAK_SAPLING: 10, GIANT_OAK_SAPLING: 11 });
 
 // 8x8 nearest-neighbour pixel patterns. Digits index each block's palette.
 const pixels = rows => rows.join("").split("").map(Number);
@@ -39,7 +39,9 @@ export const BLOCK_DEFINITIONS = Object.freeze([
   { id: BLOCK.BEDROCK, key: "bedrock", displayName: "Bedrock", solid: true, transparent: false, breakable: false, survivalBreakable: false, color: 0x383838, palette: [0x383838,0x292929,0x4a4a4a], pixels: bedrock },
   { id: BLOCK.COBBLESTONE, key: "cobblestone", displayName: "Cobblestone", solid: true, transparent: false, breakable: true, survivalBreakable: true, breakTime: 2.8, color: 0x777b80, palette: [0x777b80,0x62666c,0x92969c], pixels: cobble },
   { id: BLOCK.PLANKS, key: "planks", displayName: "Oak Planks", solid: true, transparent: false, breakable: true, survivalBreakable: true, breakTime: 1.5, color: 0x9a713f, palette: [0x9a713f,0x805a30,0xb28750], pixels: planks },
-  { id: BLOCK.CRAFTING_TABLE, key: "crafting_table", displayName: "Crafting Table", solid: true, transparent: false, breakable: true, survivalBreakable: true, breakTime: 1.5, color: 0x8b6035, palette: [0x8b6035,0x6f4928,0xb08049,0x5a3b25], pixels: tableSide, topPixels: tableTop, topPalette: [0x8b6035,0x6f4928,0xb08049,0x5a3b25] }
+  { id: BLOCK.CRAFTING_TABLE, key: "crafting_table", displayName: "Crafting Table", solid: true, transparent: false, breakable: true, survivalBreakable: true, breakTime: 1.5, color: 0x8b6035, palette: [0x8b6035,0x6f4928,0xb08049,0x5a3b25], pixels: tableSide, topPixels: tableTop, topPalette: [0x8b6035,0x6f4928,0xb08049,0x5a3b25] },
+  { id: BLOCK.OAK_SAPLING, key: "oak_sapling", displayName: "Oak Sapling", solid: false, transparent: true, breakable: true, survivalBreakable: true, breakTime: 0.15, color: 0x4c913c, palette: [0x315923,0x3f6b2c,0x75b943], pixels: leaves },
+  { id: BLOCK.GIANT_OAK_SAPLING, key: "giant_oak_sapling", displayName: "Giant Oak Sapling", solid: false, transparent: true, breakable: true, survivalBreakable: true, breakTime: 0.15, color: 0x2f7135, palette: [0x24552b,0x347b35,0x75b943], pixels: leaves }
 ]);
 
 const registry = new Map(BLOCK_DEFINITIONS.map(definition => [definition.id, Object.freeze({ ...definition })]));
