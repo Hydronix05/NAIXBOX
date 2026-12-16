@@ -200,6 +200,50 @@ try {
           }
         }
       }
+
+      // Small seed-stable puddles are generated from world-space grid cells.
+      // Each chunk checks nearby cells, so puddles crossing chunk borders match.
+      const PUDDLE_GRID = 24;
+      const PUDDLE_REACH = 3;
+      const pgx0 = Math.floor((px - PUDDLE_REACH) / PUDDLE_GRID);
+      const pgx1 = Math.floor((px + sizeX - 1 + PUDDLE_REACH) / PUDDLE_GRID);
+      const pgz0 = Math.floor((pz - PUDDLE_REACH) / PUDDLE_GRID);
+      const pgz1 = Math.floor((pz + sizeZ - 1 + PUDDLE_REACH) / PUDDLE_GRID);
+      for (let pgx = pgx0; pgx <= pgx1; pgx++) {
+        for (let pgz = pgz0; pgz <= pgz1; pgz++) {
+          if (hash2(pgx, pgz, seed + 48121) > 0.22) continue;
+          const centerX = pgx * PUDDLE_GRID + 5 + Math.floor(hash2(pgx, pgz, seed + 48122) * 14);
+          const centerZ = pgz * PUDDLE_GRID + 5 + Math.floor(hash2(pgx, pgz, seed + 48123) * 14);
+          const radiusX = 1 + Math.floor(hash2(pgx, pgz, seed + 48124) * 2);
+          const radiusZ = 1 + Math.floor(hash2(pgx, pgz, seed + 48125) * 2);
+          const depth = 2 + Math.floor(hash2(pgx, pgz, seed + 48126) * 2);
+          for (let wx = Math.max(px, centerX - radiusX - 1); wx <= Math.min(px + sizeX - 1, centerX + radiusX + 1); wx++) {
+            for (let wz = Math.max(pz, centerZ - radiusZ - 1); wz <= Math.min(pz + sizeZ - 1, centerZ + radiusZ + 1); wz++) {
+              const dx = (wx - centerX) / radiusX;
+              const dz = (wz - centerZ) / radiusZ;
+              const distance = dx * dx + dz * dz;
+              const groundY = Math.max(MIN_WORLD_Y + DIRT_DEPTH + 1, Math.min(terrainHeightAt(wx, wz, seed), MAX_WORLD_Y - 1));
+              const lx = wx - px, lz = wz - pz;
+              if (distance <= 1) {
+                // Keep puddles away from tree trunks.
+                if (treeBlockAt(wx, groundY + 1, wz, seed) !== BLOCK.AIR) continue;
+                const floorY = groundY - depth;
+                for (let wy = floorY + 1; wy < groundY; wy++) {
+                  if (wy <= MIN_WORLD_Y || wy > MAX_WORLD_Y) continue;
+                  chunk.data[chunk._index(lx, wy - MIN_WORLD_Y, lz)] = BLOCK.WATER;
+                }
+                // The floor remains dirt; the surface ring is handled below.
+              } else if (distance <= 2.15) {
+                const topIndex = chunk._index(lx, groundY - MIN_WORLD_Y, lz);
+                if (chunk.data[topIndex] === BLOCK.GRASS) {
+                  const edgeRoll = hash2(wx, wz, seed + 48127);
+                  chunk.data[topIndex] = edgeRoll < 0.42 ? BLOCK.SAND : (edgeRoll < 0.76 ? BLOCK.GRAVEL : BLOCK.CLAY);
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 
