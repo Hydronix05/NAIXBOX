@@ -11,7 +11,7 @@ export const keybinds = {
   left: ["KeyA", "ArrowLeft"], right: ["KeyD", "ArrowRight"],
   jump: ["Space"], sprint: ["ShiftLeft", "ShiftRight"],
   crouch: ["KeyC", "ControlLeft"], inventory: ["KeyE"],
-  cameraCycle: ["KeyP"],
+  cameraCycle: ["KeyP"], zoom: ["KeyV"], dropItem: ["KeyQ"],
   primaryAction: ["KeyR"], secondaryAction: ["KeyF"],
   hotbar1: ["Digit1"], hotbar2: ["Digit2"], hotbar3: ["Digit3"],
   hotbar4: ["Digit4"], hotbar5: ["Digit5"], hotbar6: ["Digit6"],
