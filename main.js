@@ -861,10 +861,10 @@ try {
         if (!self.enabled) return;
         const wasDown = self.keys.has(e.code);
         self.keys.add(e.code);
-        if (e.code === "KeyV") self._zoomHeld = true;
+        if (hasBinding("zoom", e.code)) self._zoomHeld = true;
         if (!wasDown) {
           if (hasBinding("cameraCycle", e.code)) self._cameraCycle = true;
-          if (e.code === "KeyQ") { e.preventDefault(); self._dropRequested = true; }
+          if (hasBinding("dropItem", e.code)) { e.preventDefault(); self._dropRequested = true; }
           if (hasBinding("primaryAction", e.code)) self._breakHeld = true;
           if (hasBinding("secondaryAction", e.code)) self._placeRequested = true;
           if (hasBinding("crouch", e.code) && prefs.crouchToggleEnabled) self._crouchToggled = !self._crouchToggled;
@@ -885,7 +885,7 @@ try {
         // Key releases during Settings are intentionally ignored: held inputs remain latched on resume.
         if (!self.enabled) return;
         self.keys.delete(e.code);
-        if (e.code === "KeyV") self._zoomHeld = false;
+        if (hasBinding("zoom", e.code)) self._zoomHeld = false;
         if (hasBinding("primaryAction", e.code)) self._breakHeld = false;
       };
 
@@ -1715,7 +1715,7 @@ try {
       const labels = {
         forward: "Move forward", back: "Move backward", left: "Move left", right: "Move right",
         jump: "Jump / fly up (double-tap to fly)", sprint: "Sprint", crouch: "Crouch / fly down",
-        inventory: "Open inventory", cameraCycle: "Switch camera",
+        inventory: "Open inventory", cameraCycle: "Switch camera", zoom: "Zoom (hold)", dropItem: "Drop one item",
         primaryAction: "Primary action (break block)", secondaryAction: "Secondary action (place block)",
         hotbar1: "Hotbar slot 1", hotbar2: "Hotbar slot 2", hotbar3: "Hotbar slot 3",
         hotbar4: "Hotbar slot 4", hotbar5: "Hotbar slot 5", hotbar6: "Hotbar slot 6",
