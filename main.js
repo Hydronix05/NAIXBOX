@@ -537,7 +537,20 @@ try {
       uvs.push(...uv[0], ...uv[1], ...uv[2], ...uv[0], ...uv[2], ...uv[3]);
     }
     disposeGeometry() {
-      if (this.geometry) { this.geometry.dispose(); this.geometry = null; }
+      if (this.geometry) {
+        // Chunk geometry is split into opaque and transparent meshes.
+        // Keep compatibility with older single-geometry chunks as well.
+        if (this.geometry.solid && typeof this.geometry.solid.dispose === "function") {
+          this.geometry.solid.dispose();
+        }
+        if (this.geometry.water && typeof this.geometry.water.dispose === "function") {
+          this.geometry.water.dispose();
+        }
+        if (typeof this.geometry.dispose === "function") {
+          this.geometry.dispose();
+        }
+        this.geometry = null;
+      }
       this.mesh = null;
     }
   }
