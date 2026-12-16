@@ -1,3 +1,5 @@
+import { BLOCK } from "./blocks.js";
+
 const DB_NAME = "naixbox-worlds-v1";
 const DB_VERSION = 1;
 const STORE = "worlds";
@@ -102,13 +104,13 @@ export function readWorldBackupText(text) {
   }
   if (w.blocks.length > 1500000) throw new Error("This backup contains too many block changes.");
   w.blocks = w.blocks.filter(row => Array.isArray(row) && row.length === 4 && row.every(Number.isFinite))
-    .filter(row => Math.abs(row[0]) <= 1000000 && row[1] >= -100 && row[1] <= 64 && Math.abs(row[2]) <= 1000000 && row[3] >= 0 && row[3] <= 11);
+    .filter(row => Math.abs(row[0]) <= 1000000 && row[1] >= -100 && row[1] <= 64 && Math.abs(row[2]) <= 1000000 && row[3] >= 0 && row[3] <= BLOCK.WATER);
   w.saplings = Array.isArray(w.saplings) ? w.saplings.slice(0, 10000).filter(s => s && [s.x,s.y,s.z,s.plantedAt].every(Number.isFinite) && Math.abs(s.x) <= 1000000 && s.y >= -100 && s.y <= 64 && Math.abs(s.z) <= 1000000 && (s.id === 10 || s.id === 11) && s.plantedAt >= 0 && s.plantedAt <= Date.now()) : [];
   w.name = String(w.name || "Imported World").slice(0, 40);
   w.mode = w.mode === "creative" ? "creative" : "survival";
   w.version = Math.max(1, Number(w.version) || 1);
   if (w.inventory && typeof w.inventory === "object") {
-    w.inventory.slots = Array.isArray(w.inventory.slots) ? w.inventory.slots.slice(0, 46).map(id => Number.isInteger(id) && ((id >= 1 && id <= 9) || (id >= 100 && id <= 108) || (id >= 111 && id <= 115)) ? id : null) : null;
+    w.inventory.slots = Array.isArray(w.inventory.slots) ? w.inventory.slots.slice(0, 46).map(id => Number.isInteger(id) && ((id >= 1 && id <= BLOCK.WATER) || (id >= 100 && id <= 108) || (id >= 111 && id <= 115)) ? id : null) : null;
     w.inventory.counts = Array.isArray(w.inventory.counts) ? w.inventory.counts.slice(0, 46).map(count => count === -1 ? -1 : Math.max(0, Math.min(64, Number(count) || 0))) : [];
     w.inventory.durability = Array.isArray(w.inventory.durability) ? w.inventory.durability.slice(0,46).map(v => Math.max(0,Math.min(131,Number(v)||0))) : [];
     w.inventory.selected = Math.max(0, Math.min(9, Number(w.inventory.selected) | 0));
@@ -119,7 +121,7 @@ export function readWorldBackupText(text) {
     if (![p.x, p.y, p.z].every(Number.isFinite) || Math.abs(p.x) > 1000000 || Math.abs(p.z) > 1000000 || p.y < -120 || p.y > 1000) w.player = null;
     else { p.yaw = Number.isFinite(p.yaw) ? p.yaw : 0; p.pitch = Number.isFinite(p.pitch) ? p.pitch : 0; p.flying = !!p.flying; p.hunger = Number.isFinite(p.hunger) ? Math.max(0, Math.min(100, p.hunger)) : 100; }
   }
-  w.drops = Array.isArray(w.drops) ? w.drops.slice(0, 1000).filter(d => d && Number.isInteger(d.blockId) && ((d.blockId >= 1 && d.blockId <= 9) || (d.blockId >= 100 && d.blockId <= 108) || (d.blockId >= 111 && d.blockId <= 115)) && [d.x,d.y,d.z,d.remainingMs].every(Number.isFinite) && Math.abs(d.x) <= 1000000 && Math.abs(d.z) <= 1000000 && d.y >= -100 && d.y <= 64 && d.remainingMs > 0 && d.remainingMs <= 300000) : [];
+  w.drops = Array.isArray(w.drops) ? w.drops.slice(0, 1000).filter(d => d && Number.isInteger(d.blockId) && ((d.blockId >= 1 && d.blockId <= BLOCK.WATER) || (d.blockId >= 100 && d.blockId <= 108) || (d.blockId >= 111 && d.blockId <= 115)) && [d.x,d.y,d.z,d.remainingMs].every(Number.isFinite) && Math.abs(d.x) <= 1000000 && Math.abs(d.z) <= 1000000 && d.y >= -100 && d.y <= 64 && d.remainingMs > 0 && d.remainingMs <= 300000) : [];
   if (typeof w.thumbnail !== "string" || !w.thumbnail.startsWith("data:image/jpeg;base64,") || w.thumbnail.length > 100000) w.thumbnail = null;
   return w;
 }
