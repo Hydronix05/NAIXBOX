@@ -225,7 +225,7 @@ try {
 
   // Compact nearest-neighbour block atlas: every face tile is 8x8 pixels.
   function createBlockAtlas() {
-    const defs = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(getBlockDef);
+    const defs = BLOCK_DEFINITIONS.filter(def => def.id >= 1 && def.id <= BLOCK.GIANT_OAK_SAPLING);
     const canvas = document.createElement("canvas");
     canvas.width = 24; canvas.height = defs.length * 8;
     const ctx = canvas.getContext("2d", { alpha: false });
@@ -256,7 +256,7 @@ try {
   }
   const BLOCK_ATLAS = createBlockAtlas();
   function blockAtlasTile(blockId, faceName) {
-    const row = Math.max(0, Math.min(8, Number(blockId) - 1));
+    const row = Math.max(0, Math.min(10, Number(blockId) - 1));
     const col = faceName === "py" ? 1 : (faceName === "ny" ? 2 : 0);
     return { x: col * 8, y: row * 8 };
   }
@@ -412,6 +412,10 @@ try {
             if (id === BLOCK.AIR) continue;
             const def = getBlockDef(id);
             const wx = px + lx; const wz = pz + lz; const worldY = MIN_WORLD_Y + ly;
+            if (id === BLOCK.OAK_SAPLING || id === BLOCK.GIANT_OAK_SAPLING) {
+              this._emitPlant(positions, normals, colors, uvs, wx, worldY, wz, blockAtlasTile(BLOCK.LEAVES, "px"), id === BLOCK.GIANT_OAK_SAPLING);
+              continue;
+            }
             for (const faceName in FACES) {
               const n = FACE_NEIGHBOR[faceName];
               if (this._isSolidNeighbor(world, lx + n[0], ly + n[1], lz + n[2])) continue;
@@ -430,8 +434,30 @@ try {
       geo.computeBoundingSphere();
       return geo;
     }
+    _emitPlant(positions, normals, colors, uvs, x, y, z, tile, giant) {
+      const half = giant ? 0.43 : 0.30;
+      const height = giant ? 0.96 : 0.72;
+      const quads = [
+        [[x+0.5-half,y,z+0.5-half],[x+0.5+half,y,z+0.5+half],[x+0.5+half,y+height,z+0.5+half],[x+0.5-half,y+height,z+0.5-half]],
+        [[x+0.5+half,y,z+0.5-half],[x+0.5-half,y,z+0.5+half],[x+0.5-half,y+height,z+0.5+half],[x+0.5+half,y+height,z+0.5-half]]
+      ];
+      const atlasHeight = 11 * 8;
+      const u0 = (tile.x + 0.5) / 24, u1 = (tile.x + 7.5) / 24;
+      const vTop = 1 - (tile.y + 0.5) / atlasHeight, vBottom = 1 - (tile.y + 7.5) / atlasHeight;
+      const uv = [[u0,vBottom],[u1,vBottom],[u1,vTop],[u0,vTop]];
+      for (const q of quads) {
+        const ax=q[1][0]-q[0][0], ay=q[1][1]-q[0][1], az=q[1][2]-q[0][2];
+        const bx=q[3][0]-q[0][0], by=q[3][1]-q[0][1], bz=q[3][2]-q[0][2];
+        let nx=ay*bz-az*by, ny=az*bx-ax*bz, nz=ax*by-ay*bx;
+        const length=Math.hypot(nx,ny,nz)||1; nx/=length; ny/=length; nz/=length;
+        const order=[0,1,2,0,2,3];
+        for (const index of order) { positions.push(...q[index]); normals.push(nx,ny,nz); colors.push(1,1,1); uvs.push(...uv[index]); }
+        const back=[0,2,1,0,3,2];
+        for (const index of back) { positions.push(...q[index]); normals.push(-nx,-ny,-nz); colors.push(1,1,1); uvs.push(...uv[index]); }
+      }
+    }
     _isSolidNeighbor(world, lx, ly, lz) {
-      if (this.inBounds(lx, ly, lz)) return this.getBlock(lx, ly, lz) !== BLOCK.AIR;
+      if (this.inBounds(lx, ly, lz)) return getBlockDef(this.getBlock(lx, ly, lz)).solid;
       return world.isSolid(this.cx * this.sizeX + lx, MIN_WORLD_Y + ly, this.cz * this.sizeZ + lz);
     }
     _emitFace(positions, normals, colors, uvs, bx, by, bz, corners, normal, color, tile) {
@@ -454,7 +480,7 @@ try {
       // White vertex tint lets the 8x8 atlas provide the actual pixel colours.
       for (let i = 0; i < 6; i++) colors.push(1, 1, 1);
       const u0 = (tile.x + 0.5) / 24, u1 = (tile.x + 7.5) / 24;
-      const atlasHeight = 9 * 8;
+      const atlasHeight = 11 * 8;
       const vTop = 1 - (tile.y + 0.5) / atlasHeight, vBottom = 1 - (tile.y + 7.5) / atlasHeight;
       const faceUV = [[u0, vBottom], [u1, vBottom], [u1, vTop], [u0, vTop]];
       const order = dot < 0 ? [0,3,2,1] : [0,1,2,3];
@@ -480,12 +506,14 @@ try {
       this.generator = new TerrainGenerator(this.seed);
       this.savedBlocks = new Map();
       this.overridesByChunk = new Map();
+      this.saplings = new Map();
       if (Array.isArray(savedBlocks)) {
         for (const row of savedBlocks) {
           if (!Array.isArray(row) || row.length !== 4) continue;
           const x = row[0] | 0, y = row[1] | 0, z = row[2] | 0, id = row[3] | 0;
           if (y < this.minY || y > this.maxY || id < 0 || id > 255) continue;
           this._storeOverride(x, y, z, id);
+          if (id === BLOCK.OAK_SAPLING || id === BLOCK.GIANT_OAK_SAPLING) this.saplings.set(x + "," + y + "," + z, { x, y, z, id, plantedAt: Date.now() });
         }
       }
       this.chunks = new Map();
@@ -520,6 +548,9 @@ try {
       const lz = bz - c.cz * CHUNK_SIZE_Z;
       chunk.setBlock(lx, y - this.minY, lz, id);
       this._storeOverride(bx, y, bz, id);
+      const saplingKey = bx + "," + y + "," + bz;
+      if (id === BLOCK.OAK_SAPLING || id === BLOCK.GIANT_OAK_SAPLING) this.saplings.set(saplingKey, { x: bx, y, z: bz, id, plantedAt: Date.now() });
+      else this.saplings.delete(saplingKey);
       if (typeof this.onChange === "function") this.onChange();
       this._markDirty(c.cx, c.cz);
       if (lx === 0) this._markDirty(c.cx - 1, c.cz);
@@ -542,7 +573,47 @@ try {
       map.set(localKey, entry);
     }
     exportBlockChanges() { return Array.from(this.savedBlocks.values()); }
-    isSolid(x, y, z) { return this.getBlock(x, y, z) !== BLOCK.AIR; }
+    exportSaplings() { return Array.from(this.saplings.values()).map(s => ({ x: s.x, y: s.y, z: s.z, id: s.id, plantedAt: s.plantedAt })); }
+    restoreSaplings(saved) {
+      if (!Array.isArray(saved)) return;
+      for (const s of saved) {
+        if (!s || ![s.x,s.y,s.z,s.plantedAt].every(Number.isFinite) || (s.id !== BLOCK.OAK_SAPLING && s.id !== BLOCK.GIANT_OAK_SAPLING)) continue;
+        const x=Math.floor(s.x), y=Math.floor(s.y), z=Math.floor(s.z), key=x+","+y+","+z;
+        const row=this.savedBlocks.get(key);
+        if (row && row[3] === s.id) this.saplings.set(key, { x, y, z, id:s.id, plantedAt:Math.max(0,Math.min(Date.now(),s.plantedAt)) });
+      }
+    }
+    updateSaplings(now = Date.now()) {
+      for (const [key, sapling] of Array.from(this.saplings.entries())) {
+        const growMs = sapling.id === BLOCK.GIANT_OAK_SAPLING ? 300000 : 30000;
+        if (now - sapling.plantedAt < growMs) continue;
+        const chunkPos = this.chunkCoordsFromBlock(sapling.x, sapling.z);
+        if (!this.chunks.has(this._key(chunkPos.cx, chunkPos.cz))) continue;
+        const soil = this.getBlock(sapling.x, sapling.y - 1, sapling.z);
+        if (soil !== BLOCK.GRASS && soil !== BLOCK.DIRT) { this.setBlock(sapling.x, sapling.y, sapling.z, BLOCK.AIR); continue; }
+        const giant = sapling.id === BLOCK.GIANT_OAK_SAPLING;
+        const height = giant ? 8 + Math.floor(hash2(sapling.x, sapling.z, this.seed + 812) * 4) : 4 + Math.floor(hash2(sapling.x, sapling.z, this.seed + 812) * 3);
+        const tree = new Map();
+        for (let dy=0; dy<height; dy++) tree.set(sapling.x+","+(sapling.y+dy)+","+sapling.z, {x:sapling.x,y:sapling.y+dy,z:sapling.z,id:BLOCK.WOOD});
+        const layers = giant ? [{dy:height-2,r:3},{dy:height-1,r:3},{dy:height,r:2},{dy:height+1,r:1}] : [{dy:height-2,r:2},{dy:height-1,r:2},{dy:height,r:1}];
+        for (const layer of layers) for (let dx=-layer.r; dx<=layer.r; dx++) for (let dz=-layer.r; dz<=layer.r; dz++) {
+          if (Math.abs(dx)===layer.r && Math.abs(dz)===layer.r) continue;
+          const x=sapling.x+dx, y=sapling.y+layer.dy, z=sapling.z+dz, k=x+","+y+","+z;
+          if (!tree.has(k)) tree.set(k,{x,y,z,id:BLOCK.LEAVES});
+        }
+        let blocked=false;
+        for (const p of tree.values()) {
+          const cp=this.chunkCoordsFromBlock(p.x,p.z);
+          if (!this.chunks.has(this._key(cp.cx,cp.cz))) { blocked=true; break; }
+          const existing=this.getBlock(p.x,p.y,p.z);
+          if (existing !== BLOCK.AIR && !(p.x===sapling.x && p.y===sapling.y && p.z===sapling.z)) { blocked=true; break; }
+        }
+        if (blocked) { sapling.plantedAt = now - growMs + 1000; continue; }
+        for (const p of tree.values()) this.setBlock(p.x,p.y,p.z,p.id);
+      }
+    }
+    isSolid(x, y, z) { return !!getBlockDef(this.getBlock(x, y, z)).solid; }
+    isTargetable(x, y, z) { return this.getBlock(x, y, z) !== BLOCK.AIR; }
     groundHeightAt(x, z) { return terrainHeightAt(x, z, this.seed); }
     setSeed(newSeed) {
       this.seed = newSeed | 0;
@@ -1302,7 +1373,7 @@ try {
       let tMZ = dir.z === 0 ? Infinity : ((dir.z > 0 ? (z + 1 - origin.z) : (origin.z - z)) * tDZ);
       let ln = { x: 0, y: 0, z: 0 }; let t = 0;
       while (t < MAX_REACH) {
-        if (this.world.isSolid(x, y, z)) return { x, y, z, nx: ln.x, ny: ln.y, nz: ln.z };
+        if ((this.world.isTargetable ? this.world.isTargetable(x, y, z) : this.world.isSolid(x, y, z))) return { x, y, z, nx: ln.x, ny: ln.y, nz: ln.z };
         if (tMX < tMY && tMX < tMZ) { x += stepX; t = tMX; tMX += tDX; ln = { x: -stepX, y: 0, z: 0 }; }
         else if (tMY < tMZ) { y += stepY; t = tMY; tMY += tDY; ln = { x: 0, y: -stepY, z: 0 }; }
         else { z += stepZ; t = tMZ; tMZ += tDZ; ln = { x: 0, y: 0, z: -stepZ }; }
@@ -1319,10 +1390,15 @@ try {
     }
     tryPlace(blockId) {
       if (!this.hit) return false;
-      if (blockId < 1 || blockId > BLOCK.CRAFTING_TABLE) return false;
+      const isSapling = blockId === BLOCK.OAK_SAPLING || blockId === BLOCK.GIANT_OAK_SAPLING;
+      if (!(blockId >= BLOCK.STONE && blockId <= BLOCK.CRAFTING_TABLE) && !isSapling) return false;
       const px = this.hit.x + this.hit.nx, py = this.hit.y + this.hit.ny, pz = this.hit.z + this.hit.nz;
       if (!this.world.isInsideWorld(px, py, pz)) return false;
       if (this.world.getBlock(px, py, pz) !== BLOCK.AIR) return false;
+      if (isSapling) {
+        const soil = this.world.getBlock(px, py - 1, pz);
+        if (soil !== BLOCK.GRASS && soil !== BLOCK.DIRT) return false;
+      }
       if (this._intersectsPlayer(px, py, pz)) return false;
       this.world.setBlock(px, py, pz, blockId);
       return true;
@@ -1540,6 +1616,11 @@ try {
     cameraController: null, characterModel: null, characterPreview: null, inventory: null, interaction: null,
     _labelTimeout: null,
     _inventoryOpen: false,
+    hunger: 100,
+    _hungerTick: 0,
+    _isEatingApple: false,
+    _eatingElapsed: 0,
+    _eatingDuration: 2.2,
     _heldBlockId: null,
     _heldBlockCount: 0,
     _heldFromSlot: null,
@@ -1561,6 +1642,10 @@ try {
         coordinates: document.getElementById("coordinates"),
         gameNametag: document.getElementById("game-nametag"),
         breakProgressFill: document.getElementById("break-progress-fill"),
+        hungerFill: document.getElementById("hunger-fill"),
+        hungerValue: document.getElementById("hunger-value"),
+        eatProgress: document.getElementById("eat-progress"),
+        eatProgressFill: document.getElementById("eat-progress-fill"),
         errorOverlay: document.getElementById("error-overlay"),
         errorText: document.getElementById("error-text"),
         createWorld: document.getElementById("create-world-button"),
@@ -2177,7 +2262,7 @@ try {
       const existing = await WorldStorage.get(this.currentWorldId);
       if (!existing) return null;
       const world = this.engine.world;
-      const record = { ...existing, name: this.currentWorldName || existing.name, mode: this.mode, seed: world.seed, terrainVersion: TERRAIN_VERSION, blocks: world.exportBlockChanges(), inventory: { slots: this.inventory.slots.slice(), counts: this.inventory.counts.map(v => v === Infinity ? -1 : v), durability: this.inventory.durability.slice(), selected: this.inventory.selected }, player: { x: this.player.position.x, y: this.player.position.y, z: this.player.position.z, yaw: this.player.yaw, pitch: this.player.pitch, flying: !!this.player.flying, crouching: !!this.player.crouching }, drops: this.engine.drops.exportItems(), playerName: this.playerName, version: (existing.version || 1) + 1, updatedAt: Date.now() };
+      const record = { ...existing, name: this.currentWorldName || existing.name, mode: this.mode, seed: world.seed, terrainVersion: TERRAIN_VERSION, blocks: world.exportBlockChanges(), saplings: world.exportSaplings(), inventory: { slots: this.inventory.slots.slice(), counts: this.inventory.counts.map(v => v === Infinity ? -1 : v), durability: this.inventory.durability.slice(), selected: this.inventory.selected }, player: { x: this.player.position.x, y: this.player.position.y, z: this.player.position.z, yaw: this.player.yaw, pitch: this.player.pitch, flying: !!this.player.flying, crouching: !!this.player.crouching, hunger: this.hunger }, drops: this.engine.drops.exportItems(), playerName: this.playerName, version: (existing.version || 1) + 1, updatedAt: Date.now() };
       if (this.thumbnailEnabled && !existing.thumbnail) {
         try {
           // Small procedural topographic preview: no WebGL screenshot buffer and no external image.
@@ -2323,9 +2408,12 @@ try {
       const record = await WorldStorage.get(id); if (!record) { await this.refreshWorldList(); return; }
       if (this.currentWorldId && this.hasUnsavedChanges && this.autosaveEnabled) await this.saveCurrentWorld(false);
       this.mode = record.mode === "creative" ? "creative" : "survival";
+      this.hunger = Math.max(0, Math.min(100, Number(record.player && record.player.hunger) || 100));
+      this._hungerTick = 0; this._isEatingApple = false; this._eatingElapsed = 0;
       this.currentWorldId = record.id; this.currentWorldName = record.name; this.hasUnsavedChanges = false;
       const nextWorld = new World(record.seed, record.blocks || []);
       this.engine.replaceWorld(nextWorld);
+      nextWorld.restoreSaplings(record.saplings || []);
       this.engine.drops.restoreItems(record.drops || []); this.physics.world = nextWorld; this.interaction.world = nextWorld;
       nextWorld.onChange = () => { this.hasUnsavedChanges = true; this.requestAutosave(); };
       if (record.inventory && Array.isArray(record.inventory.slots)) {
@@ -2765,6 +2853,18 @@ try {
         }
         if (intent.slotSelect !== null) this.inventory.selectSlot(intent.slotSelect);
         if (intent.dropRequested) this.dropSelectedItem();
+        if (this._isEatingApple && this.inventory.getSelectedBlock() !== ITEM.APPLE) this.cancelEatingApple();
+        if (this._isEatingApple) {
+          this._eatingElapsed += dt;
+          const progress = Math.min(1, this._eatingElapsed / this._eatingDuration);
+          if (this.el.eatProgressFill) this.el.eatProgressFill.style.width = (progress * 100) + "%";
+          if (progress >= 1) this.finishEatingApple();
+        }
+        if (this.mode === "survival") {
+          this._hungerTick += dt;
+          while (this._hungerTick >= 30) { this._hungerTick -= 30; this.hunger = Math.max(0, this.hunger - 1); this.updateHungerUI(); }
+        } else { this.hunger = 100; this._hungerTick = 0; this.updateHungerUI(); }
+        this.engine.world.updateSaplings(Date.now());
         this._updateSelectedItemName();
         this.player.update(dt, intent);
         const tracked = this._lastTrackedPosition;
@@ -2816,6 +2916,10 @@ try {
                   if (Math.random() < 0.001) this.engine.drops.spawn(ITEM.GIANT_OAK_SAPLING, result.x, result.y, result.z);
                   if (Math.random() < 0.02) this.engine.drops.spawn(ITEM.STICK, result.x, result.y, result.z);
                   if (Math.random() < 0.005) this.engine.drops.spawn(ITEM.APPLE, result.x, result.y, result.z);
+                } else if (result.blockId === BLOCK.OAK_SAPLING) {
+                  this.engine.drops.spawn(ITEM.OAK_SAPLING, result.x, result.y, result.z);
+                } else if (result.blockId === BLOCK.GIANT_OAK_SAPLING) {
+                  this.engine.drops.spawn(ITEM.GIANT_OAK_SAPLING, result.x, result.y, result.z);
                 } else if (!isStone || hasCorrectTool) {
                   this.engine.drops.spawn(isStone ? BLOCK.COBBLESTONE : result.blockId, result.x, result.y, result.z);
                 }
@@ -2826,17 +2930,17 @@ try {
           }
         } else this._resetBreaking();
         this.engine.drops.update(dt, this.player.position, this.inventory);
-        if (intent.placeRequested) {
+        if (intent.placeRequested && !this._isEatingApple) {
+          const selectedItem = this.inventory.getSelectedBlock();
           const hitBlock = this.interaction.hit ? this.engine.world.getBlock(this.interaction.hit.x,this.interaction.hit.y,this.interaction.hit.z) : BLOCK.AIR;
-          if (hitBlock === BLOCK.CRAFTING_TABLE) {
+          if (selectedItem === ITEM.APPLE) {
+            this.startEatingApple();
+          } else if (hitBlock === BLOCK.CRAFTING_TABLE) {
             this.openInventory(true);
           } else {
-          const selectedBlock = this.inventory.getSelectedBlock();
-          const placed = this.interaction.tryPlace(selectedBlock);
-          // Survival consumes its selected block; creative keeps an unlimited supply.
-          if (placed && this.mode === "survival") {
-            this.inventory.consumeSelected();
-          }
+            const placeId = selectedItem === ITEM.OAK_SAPLING ? BLOCK.OAK_SAPLING : (selectedItem === ITEM.GIANT_OAK_SAPLING ? BLOCK.GIANT_OAK_SAPLING : selectedItem);
+            const placed = this.interaction.tryPlace(placeId);
+            if (placed && this.mode === "survival") this.inventory.consumeSelected();
           }
         }
       } else if (this.player) {
@@ -2875,6 +2979,35 @@ try {
       return true;
     },
 
+    startEatingApple() {
+      if (this._isEatingApple || this.inventory.getSelectedBlock() !== ITEM.APPLE) return false;
+      if (this.hunger >= 100) { this.showBlockLabel("HUNGER IS FULL"); return false; }
+      this._isEatingApple = true; this._eatingElapsed = 0;
+      if (this.el.eatProgress) this.el.eatProgress.classList.add("active");
+      if (this.el.eatProgressFill) this.el.eatProgressFill.style.width = "0%";
+      this.showBlockLabel("EATING APPLE");
+      return true;
+    },
+    finishEatingApple() {
+      if (!this._isEatingApple) return;
+      this.inventory.consumeSelected();
+      this.hunger = Math.min(100, this.hunger + 25);
+      this._isEatingApple = false; this._eatingElapsed = 0;
+      if (this.el.eatProgress) this.el.eatProgress.classList.remove("active");
+      if (this.el.eatProgressFill) this.el.eatProgressFill.style.width = "0%";
+      this.updateHungerUI(); this.showBlockLabel("HUNGER RESTORED");
+      this.hasUnsavedChanges = true; this.requestAutosave();
+    },
+    cancelEatingApple() {
+      this._isEatingApple = false; this._eatingElapsed = 0;
+      if (this.el.eatProgress) this.el.eatProgress.classList.remove("active");
+      if (this.el.eatProgressFill) this.el.eatProgressFill.style.width = "0%";
+    },
+    updateHungerUI() {
+      const value = Math.max(0, Math.min(100, this.hunger));
+      if (this.el.hungerFill) this.el.hungerFill.style.width = value + "%";
+      if (this.el.hungerValue) this.el.hungerValue.textContent = Math.round(value) + "%";
+    },
     _resetBreaking() {
       this._breakingTarget = null;
       this._breakingElapsed = 0;
