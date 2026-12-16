@@ -845,6 +845,7 @@ try {
       this._crouchToggled = false;
       this._cameraCycle = false;
       this._breakHeld = false;
+      this._dropRequested = false;
       this._aimPoint = { x: 0, y: 0 };
       this._lookPrev = {};
 
@@ -863,6 +864,7 @@ try {
         if (e.code === "KeyV") self._zoomHeld = true;
         if (!wasDown) {
           if (hasBinding("cameraCycle", e.code)) self._cameraCycle = true;
+          if (e.code === "KeyQ") { e.preventDefault(); self._dropRequested = true; }
           if (hasBinding("primaryAction", e.code)) self._breakHeld = true;
           if (hasBinding("secondaryAction", e.code)) self._placeRequested = true;
           if (hasBinding("crouch", e.code) && prefs.crouchToggleEnabled) self._crouchToggled = !self._crouchToggled;
@@ -1079,7 +1081,7 @@ try {
     }
 
     consumeIntent(mode) {
-      if (!this.enabled) return { moveX: 0, moveZ: 0, jump: false, jumpPressed: false, flightToggle: false, sprint: false, crouch: false, autoJump: prefs.autoJumpEnabled, mode: mode, lookDeltaX: 0, lookDeltaY: 0, breakHeld: false, placeRequested: false, slotSelect: null, aimPoint: this._aimPoint };
+      if (!this.enabled) return { moveX: 0, moveZ: 0, jump: false, jumpPressed: false, flightToggle: false, sprint: false, crouch: false, autoJump: prefs.autoJumpEnabled, mode: mode, lookDeltaX: 0, lookDeltaY: 0, breakHeld: false, placeRequested: false, dropRequested: false, slotSelect: null, aimPoint: this._aimPoint };
       let moveX = 0, moveZ = 0;
       if (this.touchMode) { moveX = this._touchMoveX; moveZ = this._touchMoveZ; }
       else {
@@ -1093,12 +1095,12 @@ try {
       const sprint = hasBinding("sprint", this.keys) || this._sprintHeld;
       const crouch = prefs.crouchToggleEnabled ? (this._crouchToggled || this._crouchHeld) : (hasBinding("crouch", this.keys) || this._crouchHeld);
       const ldx = this._lookDX, ldy = this._lookDY;
-      const br = this._breakHeld, pl = this._placeRequested, ss = this._slotSelect;
+      const br = this._breakHeld, pl = this._placeRequested, dr = this._dropRequested, ss = this._slotSelect;
       const jumpPressed = this._jumpPressed, flightToggle = this._flightToggle, cameraCycle = this._cameraCycle;
       const zoom = this._zoomHeld || this.keys.has("KeyV");
       this._lookDX = 0; this._lookDY = 0; this._jumpPressed = false; this._flightToggle = false;
-      this._placeRequested = false; this._slotSelect = null; this._cameraCycle = false;
-      return { moveX, moveZ, jump, jumpPressed, flightToggle, cameraCycle, sprint, crouch, zoom, autoJump: prefs.autoJumpEnabled, mode: mode, lookDeltaX: ldx, lookDeltaY: ldy, breakHeld: br, placeRequested: pl, slotSelect: ss, aimPoint: this._aimPoint };
+      this._placeRequested = false; this._dropRequested = false; this._slotSelect = null; this._cameraCycle = false;
+      return { moveX, moveZ, jump, jumpPressed, flightToggle, cameraCycle, sprint, crouch, zoom, autoJump: prefs.autoJumpEnabled, mode: mode, lookDeltaX: ldx, lookDeltaY: ldy, breakHeld: br, placeRequested: pl, dropRequested: dr, slotSelect: ss, aimPoint: this._aimPoint };
     }
   }
 
@@ -2544,8 +2546,10 @@ try {
     _updateSelectedItemName() {
       if (!this.el.blockLabel || !this.inventory) return;
       const id = this.inventory.slots[this.inventory.selected];
-      this.el.blockLabel.textContent = id === null ? "" : displayItemName(id);
-      this.el.blockLabel.classList.toggle("visible", id !== null && this.state === STATES.PLAYING);
+      const hasItem = id !== null && id !== undefined;
+      this.el.blockLabel.textContent = hasItem ? displayItemName(id) : "";
+      this.el.blockLabel.classList.toggle("visible", hasItem && this.state === STATES.PLAYING && !this._inventoryOpen);
+      this.el.blockLabel.setAttribute("aria-live", "polite");
     },
 
     _paintSlot(el, index) {
@@ -2566,6 +2570,11 @@ try {
         el.dataset.itemName = itemName;
         el.title = itemName + (isToolItem(blockId) ? " · " + (this.inventory.durability[index] || 0) + "/" + itemDefinition(blockId).maxDurability : "");
         el.classList.remove("empty");
+      }
+      if (fill) {
+        fill.style.display = "block";
+        fill.style.opacity = "1";
+        fill.style.imageRendering = "pixelated";
       }
       if (index < HOTBAR_SLOTS) {
         el.classList.toggle("selected", index === this.inventory.selected);
@@ -2721,6 +2730,8 @@ try {
           }
         }
         if (intent.slotSelect !== null) this.inventory.selectSlot(intent.slotSelect);
+        if (intent.dropRequested) this.dropSelectedItem();
+        this._updateSelectedItemName();
         this.player.update(dt, intent);
         const tracked = this._lastTrackedPosition;
         if (!tracked || Math.abs(tracked.x - this.player.position.x) + Math.abs(tracked.y - this.player.position.y) + Math.abs(tracked.z - this.player.position.z) > 0.001 || Math.abs((tracked.yaw || 0) - this.player.yaw) > 0.01 || Math.abs((tracked.pitch || 0) - this.player.pitch) > 0.01 || tracked.flying !== !!this.player.flying || tracked.crouching !== !!this.player.crouching) {
@@ -2780,7 +2791,7 @@ try {
             }
           }
         } else this._resetBreaking();
-        if (this.mode === "survival") this.engine.drops.update(dt, this.player.position, this.inventory);
+        this.engine.drops.update(dt, this.player.position, this.inventory);
         if (intent.placeRequested) {
           const hitBlock = this.interaction.hit ? this.engine.world.getBlock(this.interaction.hit.x,this.interaction.hit.y,this.interaction.hit.z) : BLOCK.AIR;
           if (hitBlock === BLOCK.CRAFTING_TABLE) {
@@ -2805,6 +2816,29 @@ try {
           this.lookHint.style.display = (this.input.pointerLocked || this._inventoryOpen) ? "none" : "block";
         }
       } else this.lookHint.style.display = "none";
+    },
+
+    dropSelectedItem() {
+      const index = this.inventory.selected;
+      const itemId = this.inventory.slots[index];
+      if (itemId === null || itemId === undefined) return false;
+      const count = this.inventory.counts[index];
+      const dropCount = 1;
+      const pos = this.player.position;
+      const dropX = Math.floor(pos.x + Math.sin(this.player.yaw) * 0.8);
+      const dropY = Math.floor(pos.y + 0.7);
+      const dropZ = Math.floor(pos.z - Math.cos(this.player.yaw) * 0.8);
+      this.engine.drops.spawn(itemId, dropX, dropY, dropZ);
+      if (count !== Infinity && count > dropCount) {
+        this.inventory.counts[index] = count - dropCount;
+      } else if (count !== Infinity) {
+        this.inventory.slots[index] = null;
+        this.inventory.counts[index] = 0;
+        this.inventory.durability[index] = 0;
+      }
+      this.refreshInventoryUI();
+      if (this.inventory.onChange) this.inventory.onChange();
+      return true;
     },
 
     _resetBreaking() {
