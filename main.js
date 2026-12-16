@@ -688,14 +688,10 @@ try {
       return true;
     }
     isSolid(x, y, z) {
-      const id = this.getBlock(x, y, z);
-      if (id === BLOCK.OAK_LADDER) return false;
-      if (id === BLOCK.OAK_DOOR && this.getBlockState(x, y, z).open) return false;
-      if (id === BLOCK.OAK_TRAPDOOR) {
-        const state = this.getBlockState(x, y, z);
-        if (state.open || state.face === "px" || state.face === "nx" || state.face === "pz" || state.face === "nz") return false;
-      }
-      return !!getBlockDef(id).solid;
+      const id=this.getBlock(x,y,z);
+      if(id===BLOCK.AIR)return false;
+      const boxes=getBlockShapeBoxes(id,this.getBlockState(x,y,z),"collision");
+      return boxes.some(box=>box[0]<=8&&box[3]>=8&&box[2]<=8&&box[5]>=8&&box[4]>=15);
     }
     isTargetable(x, y, z) { return this.getBlock(x, y, z) !== BLOCK.AIR; }
     groundHeightAt(x, z) { return terrainHeightAt(x, z, this.seed); }
@@ -1469,29 +1465,52 @@ try {
       this.hit = this._raycast(aimPoint);
       if (this.hit) {
         this.highlight.visible = true;
-        this.highlight.position.set(this.hit.x + 0.5, this.hit.y + 0.5, this.hit.z + 0.5);
+        const box=this.hit.box || [0,0,0,16,16,16];
+        const sx=(box[3]-box[0])/16, sy=(box[4]-box[1])/16, sz=(box[5]-box[2])/16;
+        this.highlight.scale.set(sx,sy,sz);
+        this.highlight.position.set(this.hit.x+(box[0]+box[3])/32,this.hit.y+(box[1]+box[4])/32,this.hit.z+(box[2]+box[5])/32);
       } else this.highlight.visible = false;
     }
     _raycast(aimPoint) {
-      const point = aimPoint || { x: 0, y: 0 };
-      this._screenPoint.set(point.x || 0, point.y || 0);
-      this._raycaster.setFromCamera(this._screenPoint, this.camera);
-      const origin = this._raycaster.ray.origin;
-      const dir = this._raycaster.ray.direction;
-      let x = Math.floor(origin.x), y = Math.floor(origin.y), z = Math.floor(origin.z);
-      const stepX = dir.x > 0 ? 1 : -1;
-      const stepY = dir.y > 0 ? 1 : -1;
-      const stepZ = dir.z > 0 ? 1 : -1;
-      const tDX = Math.abs(1 / dir.x), tDY = Math.abs(1 / dir.y), tDZ = Math.abs(1 / dir.z);
-      let tMX = dir.x === 0 ? Infinity : ((dir.x > 0 ? (x + 1 - origin.x) : (origin.x - x)) * tDX);
-      let tMY = dir.y === 0 ? Infinity : ((dir.y > 0 ? (y + 1 - origin.y) : (origin.y - y)) * tDY);
-      let tMZ = dir.z === 0 ? Infinity : ((dir.z > 0 ? (z + 1 - origin.z) : (origin.z - z)) * tDZ);
-      let ln = { x: 0, y: 0, z: 0 }; let t = 0;
-      while (t < MAX_REACH) {
-        if ((this.world.isTargetable ? this.world.isTargetable(x, y, z) : this.world.isSolid(x, y, z))) return { x, y, z, nx: ln.x, ny: ln.y, nz: ln.z };
-        if (tMX < tMY && tMX < tMZ) { x += stepX; t = tMX; tMX += tDX; ln = { x: -stepX, y: 0, z: 0 }; }
-        else if (tMY < tMZ) { y += stepY; t = tMY; tMY += tDY; ln = { x: 0, y: -stepY, z: 0 }; }
-        else { z += stepZ; t = tMZ; tMZ += tDZ; ln = { x: 0, y: 0, z: -stepZ }; }
+      const point=aimPoint||{x:0,y:0};
+      this._screenPoint.set(point.x||0,point.y||0);
+      this._raycaster.setFromCamera(this._screenPoint,this.camera);
+      const origin=this._raycaster.ray.origin,dir=this._raycaster.ray.direction;
+      let x=Math.floor(origin.x),y=Math.floor(origin.y),z=Math.floor(origin.z);
+      const stepX=dir.x>0?1:-1,stepY=dir.y>0?1:-1,stepZ=dir.z>0?1:-1;
+      const tDX=Math.abs(1/dir.x),tDY=Math.abs(1/dir.y),tDZ=Math.abs(1/dir.z);
+      let tMX=dir.x===0?Infinity:((dir.x>0?x+1-origin.x:origin.x-x)*tDX);
+      let tMY=dir.y===0?Infinity:((dir.y>0?y+1-origin.y:origin.y-y)*tDY);
+      let tMZ=dir.z===0?Infinity:((dir.z>0?z+1-origin.z:origin.z-z)*tDZ);
+      let t=0;
+      while(t<MAX_REACH) {
+        const id=this.world.getBlock(x,y,z);
+        if(id!==BLOCK.AIR) {
+          const boxes=getBlockShapeBoxes(id,this.world.getBlockState(x,y,z),"render");
+          let nearest=null;
+          for(const box of boxes) {
+            const lo=[x+box[0]/16,y+box[1]/16,z+box[2]/16];
+            const hi=[x+box[3]/16,y+box[4]/16,z+box[5]/16];
+            let near=-Infinity,far=Infinity,normal={x:0,y:0,z:0};
+            const origins=[origin.x,origin.y,origin.z],dirs=[dir.x,dir.y,dir.z];
+            for(let axis=0;axis<3;axis++) {
+              if(Math.abs(dirs[axis])<1e-9) { if(origins[axis]<lo[axis]||origins[axis]>hi[axis]){near=Infinity;break;} continue; }
+              let a=(lo[axis]-origins[axis])/dirs[axis],b=(hi[axis]-origins[axis])/dirs[axis];
+              let sign=-Math.sign(dirs[axis]);
+              if(a>b){const tmp=a;a=b;b=tmp;sign=-sign;}
+              if(a>near){near=a;normal={x:0,y:0,z:0};if(axis===0)normal.x=sign;else if(axis===1)normal.y=sign;else normal.z=sign;}
+              far=Math.min(far,b);
+              if(near>far){near=Infinity;break;}
+            }
+            const distance=near>=0?near:far;
+            if(Number.isFinite(distance)&&distance>=0&&distance<=MAX_REACH&&(!nearest||distance<nearest.distance))
+              nearest={distance,box,nx:normal.x,ny:normal.y,nz:normal.z};
+          }
+          if(nearest)return {x,y,z,nx:nearest.nx,ny:nearest.ny,nz:nearest.nz,box:nearest.box,distance:nearest.distance};
+        }
+        if(tMX<tMY&&tMX<tMZ){x+=stepX;t=tMX;tMX+=tDX;}
+        else if(tMY<tMZ){y+=stepY;t=tMY;tMY+=tDY;}
+        else{z+=stepZ;t=tMZ;tMZ+=tDZ;}
       }
       return null;
     }
