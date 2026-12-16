@@ -1,6 +1,6 @@
 /* NAIXBOX V9.1.1 service worker. World saves remain untouched in IndexedDB. */
 const CACHE_PREFIX = "naixbox-shell-";
-const CACHE_VERSION = "v9.3.1";
+const CACHE_VERSION = "v9.3.2";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
 // Every file required to boot the app offline must exist in the deployed repository.
@@ -59,40 +59,67 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
-  // Only cache this app's own origin.
   if (url.origin !== self.location.origin) return;
 
+  // OFFLINE-FIRST navigation: never wait for a network timeout before
+  // opening the installed game. The complete app shell is precached at install.
   if (request.mode === "navigate") {
     event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const cachedPage =
+        await cache.match(request, { ignoreSearch: true }) ||
+        await cache.match(new URL("./index.html", self.registration.scope).href) ||
+        await cache.match(new URL("./", self.registration.scope).href);
+
+      if (cachedPage) {
+        // Refresh the cached page in the background when a connection exists.
+        event.waitUntil((async () => {
+          try {
+            const response = await fetch(request);
+            if (response && response.ok) {
+              await cache.put(
+                new URL("./index.html", self.registration.scope).href,
+                response.clone()
+              );
+            }
+          } catch (_) {
+            // Offline is expected; the cached game remains available.
+          }
+        })());
+        return cachedPage;
+      }
+
+      // First-ever launch still gets a network attempt if no shell is cached.
       try {
-        const response = await fetch(request);
-        if (response && response.ok) {
-          const cache = await caches.open(CACHE_NAME);
-          await cache.put("./index.html", response.clone()).catch(() => {});
-        }
-        return response;
+        return await fetch(request);
       } catch (_) {
-        return (await caches.match("./index.html")) ||
-          (await caches.match("./")) ||
-          Response.error();
+        return new Response(
+          "NAIXBOX is not ready for offline use yet. Open it once while connected to finish installing the offline files.",
+          { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } }
+        );
       }
     })());
     return;
   }
 
+  // App files are cache-first. Ignore query strings so cache-busting URLs
+  // cannot accidentally bypass the precached local JavaScript/CSS modules.
   event.respondWith((async () => {
-    const cached = await caches.match(request);
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(request, { ignoreSearch: true });
     if (cached) return cached;
 
     try {
       const response = await fetch(request);
       if (response && response.ok && response.type === "basic") {
-        const cache = await caches.open(CACHE_NAME);
         await cache.put(request, response.clone()).catch(() => {});
       }
       return response;
     } catch (_) {
-      return Response.error();
+      return new Response(
+        "NAIXBOX offline file is missing from the app cache: " + url.pathname,
+        { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } }
+      );
     }
   })());
 });
