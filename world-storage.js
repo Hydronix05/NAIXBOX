@@ -117,7 +117,7 @@ export function readWorldBackupText(text) {
   if (w.player && typeof w.player === "object") {
     const p = w.player;
     if (![p.x, p.y, p.z].every(Number.isFinite) || Math.abs(p.x) > 1000000 || Math.abs(p.z) > 1000000 || p.y < -120 || p.y > 1000) w.player = null;
-    else { p.yaw = Number.isFinite(p.yaw) ? p.yaw : 0; p.pitch = Number.isFinite(p.pitch) ? p.pitch : 0; p.flying = !!p.flying; }
+    else { p.yaw = Number.isFinite(p.yaw) ? p.yaw : 0; p.pitch = Number.isFinite(p.pitch) ? p.pitch : 0; p.flying = !!p.flying; p.hunger = Number.isFinite(p.hunger) ? Math.max(0, Math.min(100, p.hunger)) : 100; }
   }
   w.drops = Array.isArray(w.drops) ? w.drops.slice(0, 1000).filter(d => d && Number.isInteger(d.blockId) && ((d.blockId >= 1 && d.blockId <= 9) || (d.blockId >= 100 && d.blockId <= 108) || (d.blockId >= 111 && d.blockId <= 115)) && [d.x,d.y,d.z,d.remainingMs].every(Number.isFinite) && Math.abs(d.x) <= 1000000 && Math.abs(d.z) <= 1000000 && d.y >= -100 && d.y <= 64 && d.remainingMs > 0 && d.remainingMs <= 300000) : [];
   if (typeof w.thumbnail !== "string" || !w.thumbnail.startsWith("data:image/jpeg;base64,") || w.thumbnail.length > 100000) w.thumbnail = null;
