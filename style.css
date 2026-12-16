@@ -1334,3 +1334,26 @@ html, body {
   font:800 9px/1 var(--font); letter-spacing:1px; cursor:pointer;
 }
 .settings-pwa-tools #pwa-install-button[hidden] { display:none; }
+
+
+/* Item-name tooltips for inventory slots */
+.inventory-grid .slot, .inventory-hotbar .slot { overflow:visible; }
+.inventory-grid .slot[data-item-name]:hover::after,
+.inventory-hotbar .slot[data-item-name]:hover::after,
+.inventory-grid .slot[data-item-name]:focus-visible::after,
+.inventory-hotbar .slot[data-item-name]:focus-visible::after {
+  content:attr(data-item-name); position:absolute; left:50%; bottom:calc(100% + 8px);
+  transform:translateX(-50%); z-index:80; width:max-content; max-width:180px;
+  padding:6px 9px; border:1px solid #596575; border-radius:5px;
+  color:#f4f6f9; background:rgba(12,15,20,.97); box-shadow:0 5px 16px rgba(0,0,0,.4);
+  font:700 10px/1.2 var(--font); letter-spacing:.35px; text-transform:none;
+  white-space:nowrap; pointer-events:none;
+}
+.inventory-grid .slot[data-item-name]:hover, .inventory-hotbar .slot[data-item-name]:hover { z-index:60; }
+.block-label {
+  bottom:calc(20px + var(--slot-size) + 20px); z-index:42;
+  text-transform:none; font-weight:800; letter-spacing:.4px; white-space:nowrap;
+}
+@media (pointer:coarse) {
+  .block-label { bottom:calc(env(safe-area-inset-bottom) + 8px + var(--slot-size) + 20px); }
+}
