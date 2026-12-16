@@ -432,6 +432,7 @@ try {
     }
     buildGeometry(world) {
       const positions = []; const normals = []; const colors = []; const uvs = [];
+      const waterPositions = []; const waterNormals = []; const waterColors = []; const waterUvs = [];
       const px = this.cx * this.sizeX; const pz = this.cz * this.sizeZ;
       for (let lx = 0; lx < this.sizeX; lx++) {
         for (let ly = 0; ly < this.height; ly++) {
@@ -439,23 +440,27 @@ try {
             const id = this.data[this._index(lx, ly, lz)];
             if (id === BLOCK.AIR) continue;
             const def = getBlockDef(id);
+            const out = id === BLOCK.WATER ? [waterPositions, waterNormals, waterColors, waterUvs] : [positions, normals, colors, uvs];
+            const [outPositions, outNormals, outColors, outUvs] = out;
             const wx = px + lx; const wz = pz + lz; const worldY = MIN_WORLD_Y + ly;
             if (id === BLOCK.OAK_SAPLING || id === BLOCK.GIANT_OAK_SAPLING) {
-              this._emitPlant(positions, normals, colors, uvs, wx, worldY, wz, blockAtlasTile(BLOCK.LEAVES, "px"), id === BLOCK.GIANT_OAK_SAPLING);
+              this._emitPlant(outPositions, outNormals, outColors, outUvs, wx, worldY, wz, blockAtlasTile(BLOCK.LEAVES, "px"), id === BLOCK.GIANT_OAK_SAPLING);
               continue;
             }
             if (id === BLOCK.OAK_DOOR || id === BLOCK.OAK_LADDER || id === BLOCK.OAK_TRAPDOOR) {
               const tile=blockAtlasTile(id,id===BLOCK.OAK_TRAPDOOR?"py":"pz");
               const boxes=getBlockShapeBoxes(id,world.getBlockState(wx,worldY,wz),"render");
-              for(const box of boxes) emitTexturedBox(positions,normals,colors,uvs,wx,worldY,wz,box.map(v=>v/16),tile,def.color);
+              for(const box of boxes) emitTexturedBox(outPositions,outNormals,outColors,outUvs,wx,worldY,wz,box.map(v=>v/16),tile,def.color);
               continue;
             }
             for (const faceName in FACES) {
               const n = FACE_NEIGHBOR[faceName];
+              const neighborId = world.getBlock(wx + n[0], worldY + n[1], wz + n[2]);
+              if (id === BLOCK.WATER && neighborId === BLOCK.WATER) continue;
               if (this._isSolidNeighbor(world, lx + n[0], ly + n[1], lz + n[2])) continue;
               const face = FACES[faceName];
               const color = faceName === "py" ? (def.topColor ?? def.color) : def.color;
-              this._emitFace(positions, normals, colors, uvs, wx, worldY, wz, face.corners, face.normal, color, blockAtlasTile(id, faceName));
+              this._emitFace(outPositions, outNormals, outColors, outUvs, wx, worldY, wz, face.corners, face.normal, color, blockAtlasTile(id, faceName));
             }
           }
         }
@@ -466,7 +471,13 @@ try {
       geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
       geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
       geo.computeBoundingSphere();
-      return geo;
+      const waterGeo = new THREE.BufferGeometry();
+      waterGeo.setAttribute("position", new THREE.Float32BufferAttribute(waterPositions, 3));
+      waterGeo.setAttribute("normal", new THREE.Float32BufferAttribute(waterNormals, 3));
+      waterGeo.setAttribute("color", new THREE.Float32BufferAttribute(waterColors, 3));
+      waterGeo.setAttribute("uv", new THREE.Float32BufferAttribute(waterUvs, 2));
+      waterGeo.computeBoundingSphere();
+      return { solid: geo, water: waterGeo };
     }
     _emitPlant(positions, normals, colors, uvs, x, y, z, tile, giant) {
       const half = giant ? 0.43 : 0.30;
@@ -1660,8 +1671,10 @@ try {
       this.running = false; this.onFrame = null;
       this.world = new World();
       this._chunkMeshes = new Map();
+      this._chunkWaterMeshes = new Map();
       this._chunkWorkFrame = 0;
       this._chunkMaterial = new THREE.MeshLambertMaterial({ map: BLOCK_ATLAS, vertexColors: true });
+      this._waterMaterial = new THREE.MeshLambertMaterial({ map: BLOCK_ATLAS, vertexColors: true, transparent: true, opacity: 0.48, depthWrite: false });
       this.renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: false, powerPreference: "low-power" });
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
       this.renderer.setClearColor(0x8fb8de, 1);
@@ -1688,7 +1701,12 @@ try {
         this.scene.remove(mesh);
         if (mesh.geometry) mesh.geometry.dispose();
       }
+      for (const mesh of this._chunkWaterMeshes.values()) {
+        this.scene.remove(mesh);
+        if (mesh.geometry) mesh.geometry.dispose();
+      }
       this._chunkMeshes.clear();
+      this._chunkWaterMeshes.clear();
       this.drops.clear();
       this.world = world;
       this.drops.world = world;
@@ -1696,16 +1714,34 @@ try {
     }
     _rebuildChunk(cx, cz, chunk) {
       const key = cx + "," + cz;
-      if (chunk.geometry) chunk.geometry.dispose();
-      const geo = chunk.buildGeometry(this.world);
-      chunk.geometry = geo;
+      if (chunk.geometry) {
+        if (chunk.geometry.solid) chunk.geometry.solid.dispose();
+        if (chunk.geometry.water) chunk.geometry.water.dispose();
+      }
+      const geometries = chunk.buildGeometry(this.world);
+      chunk.geometry = geometries;
       let mesh = this._chunkMeshes.get(key);
       if (!mesh) {
-        mesh = new THREE.Mesh(geo, this._chunkMaterial);
+        mesh = new THREE.Mesh(geometries.solid, this._chunkMaterial);
         mesh.frustumCulled = true;
         this.scene.add(mesh);
         this._chunkMeshes.set(key, mesh);
-      } else mesh.geometry = geo;
+      } else mesh.geometry = geometries.solid;
+      let waterMesh = this._chunkWaterMeshes.get(key);
+      if (geometries.water.getAttribute("position").count) {
+        if (!waterMesh) {
+          waterMesh = new THREE.Mesh(geometries.water, this._waterMaterial);
+          waterMesh.frustumCulled = true;
+          waterMesh.renderOrder = 2;
+          this.scene.add(waterMesh);
+          this._chunkWaterMeshes.set(key, waterMesh);
+        } else waterMesh.geometry = geometries.water;
+      } else if (waterMesh) {
+        this.scene.remove(waterMesh);
+        if (waterMesh.geometry) waterMesh.geometry.dispose();
+        this._chunkWaterMeshes.delete(key);
+        geometries.water.dispose();
+      }
       chunk.dirty = false;
     }
     _pruneUnloaded() {
@@ -1715,7 +1751,10 @@ try {
         if (!this.world.getChunk(cx, cz)) {
           const mesh = this._chunkMeshes.get(key);
           if (mesh) { this.scene.remove(mesh); if (mesh.geometry) mesh.geometry.dispose(); }
+          const waterMesh = this._chunkWaterMeshes.get(key);
+          if (waterMesh) { this.scene.remove(waterMesh); if (waterMesh.geometry) waterMesh.geometry.dispose(); }
           this._chunkMeshes.delete(key);
+          this._chunkWaterMeshes.delete(key);
         }
       }
     }
