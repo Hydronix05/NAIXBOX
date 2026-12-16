@@ -224,10 +224,12 @@ try {
   };
 
   // Compact nearest-neighbour block atlas: every face tile is 8x8 pixels.
+  const BLOCK_ATLAS_ROWS = BLOCK_DEFINITIONS.filter(def => def.id >= 1 && def.id <= BLOCK.CHEST).length;
+  const BLOCK_ATLAS_HEIGHT = BLOCK_ATLAS_ROWS * 8;
   function createBlockAtlas() {
     const defs = BLOCK_DEFINITIONS.filter(def => def.id >= 1 && def.id <= BLOCK.CHEST);
     const canvas = document.createElement("canvas");
-    canvas.width = 24; canvas.height = defs.length * 8;
+    canvas.width = 24; canvas.height = BLOCK_ATLAS_HEIGHT;
     const ctx = canvas.getContext("2d", { alpha: false });
     const image = ctx.createImageData(canvas.width, canvas.height);
     defs.forEach((def, row) => {
@@ -256,7 +258,7 @@ try {
   }
   const BLOCK_ATLAS = createBlockAtlas();
   function blockAtlasTile(blockId, faceName) {
-    const row = Math.max(0, Math.min(11, Number(blockId) - 1));
+    const row = Math.max(0, Math.min(BLOCK_ATLAS_ROWS - 1, Number(blockId) - 1));
     const col = faceName === "py" ? 1 : (faceName === "ny" ? 2 : 0);
     return { x: col * 8, y: row * 8 };
   }
@@ -441,7 +443,7 @@ try {
         [[x+0.5-half,y,z+0.5-half],[x+0.5+half,y,z+0.5+half],[x+0.5+half,y+height,z+0.5+half],[x+0.5-half,y+height,z+0.5-half]],
         [[x+0.5+half,y,z+0.5-half],[x+0.5-half,y,z+0.5+half],[x+0.5-half,y+height,z+0.5+half],[x+0.5+half,y+height,z+0.5-half]]
       ];
-      const atlasHeight = 11 * 8;
+      const atlasHeight = BLOCK_ATLAS_HEIGHT;
       const u0 = (tile.x + 0.5) / 24, u1 = (tile.x + 7.5) / 24;
       const vTop = 1 - (tile.y + 0.5) / atlasHeight, vBottom = 1 - (tile.y + 7.5) / atlasHeight;
       const uv = [[u0,vBottom],[u1,vBottom],[u1,vTop],[u0,vTop]];
@@ -480,7 +482,7 @@ try {
       // White vertex tint lets the 8x8 atlas provide the actual pixel colours.
       for (let i = 0; i < 6; i++) colors.push(1, 1, 1);
       const u0 = (tile.x + 0.5) / 24, u1 = (tile.x + 7.5) / 24;
-      const atlasHeight = 11 * 8;
+      const atlasHeight = BLOCK_ATLAS_HEIGHT;
       const vTop = 1 - (tile.y + 0.5) / atlasHeight, vBottom = 1 - (tile.y + 7.5) / atlasHeight;
       const faceUV = [[u0, vBottom], [u1, vBottom], [u1, vTop], [u0, vTop]];
       const order = dot < 0 ? [0,3,2,1] : [0,1,2,3];
