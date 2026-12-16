@@ -2857,13 +2857,16 @@ try {
         if (intent.slotSelect !== null) this.inventory.selectSlot(intent.slotSelect);
         if (intent.dropRequested) this.dropSelectedItem();
         if (this._isEatingApple && this.inventory.getSelectedBlock() !== ITEM.APPLE) this.cancelEatingApple();
-        // Releasing the eat control pauses progress; it does not reset the meal.
-        // Only time spent actively holding the secondary action is counted.
-        if (this._isEatingApple && intent.placeHeld) {
-          this._eatingElapsed += dt;
-          const progress = Math.min(1, this._eatingElapsed / this._eatingDuration);
-          if (this.el.eatProgressFill) this.el.eatProgressFill.style.width = (progress * 100) + "%";
-          if (progress >= 1) this.finishEatingApple();
+        // Eating is one continuous hold: releasing secondary action cancels and resets it.
+        if (this._isEatingApple) {
+          if (!intent.placeHeld) {
+            this.cancelEatingApple();
+          } else {
+            this._eatingElapsed += dt;
+            const progress = Math.min(1, this._eatingElapsed / this._eatingDuration);
+            if (this.el.eatProgressFill) this.el.eatProgressFill.style.width = (progress * 100) + "%";
+            if (progress >= 1) this.finishEatingApple();
+          }
         }
         if (this.mode === "survival") {
           this._hungerTick += dt;
