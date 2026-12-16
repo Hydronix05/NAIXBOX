@@ -102,7 +102,8 @@ export function readWorldBackupText(text) {
   }
   if (w.blocks.length > 1500000) throw new Error("This backup contains too many block changes.");
   w.blocks = w.blocks.filter(row => Array.isArray(row) && row.length === 4 && row.every(Number.isFinite))
-    .filter(row => Math.abs(row[0]) <= 1000000 && row[1] >= -100 && row[1] <= 64 && Math.abs(row[2]) <= 1000000 && row[3] >= 0 && row[3] <= 9);
+    .filter(row => Math.abs(row[0]) <= 1000000 && row[1] >= -100 && row[1] <= 64 && Math.abs(row[2]) <= 1000000 && row[3] >= 0 && row[3] <= 11);
+  w.saplings = Array.isArray(w.saplings) ? w.saplings.slice(0, 10000).filter(s => s && [s.x,s.y,s.z,s.plantedAt].every(Number.isFinite) && Math.abs(s.x) <= 1000000 && s.y >= -100 && s.y <= 64 && Math.abs(s.z) <= 1000000 && (s.id === 10 || s.id === 11) && s.plantedAt >= 0 && s.plantedAt <= Date.now()) : [];
   w.name = String(w.name || "Imported World").slice(0, 40);
   w.mode = w.mode === "creative" ? "creative" : "survival";
   w.version = Math.max(1, Number(w.version) || 1);
