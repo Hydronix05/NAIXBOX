@@ -225,7 +225,7 @@ try {
 
   // Compact nearest-neighbour block atlas: every face tile is 8x8 pixels.
   function createBlockAtlas() {
-    const defs = BLOCK_DEFINITIONS.filter(def => def.id >= 1 && def.id <= BLOCK.GIANT_OAK_SAPLING);
+    const defs = BLOCK_DEFINITIONS.filter(def => def.id >= 1 && def.id <= BLOCK.CHEST);
     const canvas = document.createElement("canvas");
     canvas.width = 24; canvas.height = defs.length * 8;
     const ctx = canvas.getContext("2d", { alpha: false });
@@ -256,7 +256,7 @@ try {
   }
   const BLOCK_ATLAS = createBlockAtlas();
   function blockAtlasTile(blockId, faceName) {
-    const row = Math.max(0, Math.min(10, Number(blockId) - 1));
+    const row = Math.max(0, Math.min(11, Number(blockId) - 1));
     const col = faceName === "py" ? 1 : (faceName === "ny" ? 2 : 0);
     return { x: col * 8, y: row * 8 };
   }
@@ -1314,7 +1314,7 @@ try {
 
     // Survival stacks blocks by type and increments their visible count.
     addBlock(blockId, count = 1) {
-      if (blockId === BLOCK.AIR || blockId > BLOCK.CRAFTING_TABLE) return false;
+      if (blockId === BLOCK.AIR || blockId > BLOCK.CHEST) return false;
       const capacity = this.slots.reduce((sum,id,i) => sum + (id === blockId ? Math.max(0,64-this.counts[i]) : id === null ? 64 : 0),0);
       if (capacity < count) return false;
       let remaining = count;
@@ -1333,6 +1333,7 @@ try {
     { name: "Oak Planks", output: BLOCK.PLANKS, amount: 4, ingredients: { [BLOCK.WOOD]: 1 }, station: "inventory", pattern: ["L"] },
     { name: "Sticks", output: ITEM.STICK, amount: 4, ingredients: { [BLOCK.PLANKS]: 2 }, station: "inventory", pattern: ["P","P"] },
     { name: "Crafting Table", output: BLOCK.CRAFTING_TABLE, amount: 1, ingredients: { [BLOCK.PLANKS]: 4 }, station: "inventory", pattern: ["PP","PP"] },
+    { name: "Chest", output: BLOCK.CHEST, amount: 1, ingredients: { [BLOCK.PLANKS]: 8 }, station: "inventory", pattern: ["PPP","P P","PPP"] },
     ...[
       ["Pickaxe", ITEM.WOOD_PICKAXE, ITEM.STONE_PICKAXE, ["MMM"," S "," S "], 3,2],
       ["Axe", ITEM.WOOD_AXE, ITEM.STONE_AXE, ["MM ","MS "," S "], 3,2],
@@ -1402,7 +1403,7 @@ try {
     tryPlace(blockId) {
       if (!this.hit) return false;
       const isSapling = blockId === BLOCK.OAK_SAPLING || blockId === BLOCK.GIANT_OAK_SAPLING;
-      if (!(blockId >= BLOCK.STONE && blockId <= BLOCK.CRAFTING_TABLE) && !isSapling) return false;
+      if (!(blockId >= BLOCK.STONE && blockId <= BLOCK.CHEST) && !isSapling) return false;
       const px = this.hit.x + this.hit.nx, py = this.hit.y + this.hit.ny, pz = this.hit.z + this.hit.nz;
       if (!this.world.isInsideWorld(px, py, pz)) return false;
       if (this.world.getBlock(px, py, pz) !== BLOCK.AIR) return false;
@@ -1636,6 +1637,8 @@ try {
     _heldBlockId: null,
     _heldBlockCount: 0,
     _heldFromSlot: null,
+    chests: {},
+    _openChestKey: null,
     worlds: [], selectedWorldId: null, currentWorldId: null, currentWorldName: "",
     uploadedBackup: null, autosaveEnabled: true, thumbnailEnabled: false,
     _saveTimer: null, _lastPositionSave: 0, _menuPreviewActive: false,
@@ -1701,6 +1704,9 @@ try {
         inventoryBackdrop: document.getElementById("inventory-backdrop"),
         inventoryPanel: document.getElementById("inventory-panel"),
         inventoryGrid: document.getElementById("inventory-grid"),
+        chestStorage: document.getElementById("chest-storage"),
+        chestGrid: document.getElementById("chest-grid"),
+        chestTitle: document.getElementById("chest-title"),
         inventoryHotbar: document.getElementById("inventory-hotbar"),
         creativeCatalog: document.getElementById("creative-catalog"),
         creativeSearch: document.getElementById("creative-search"),
@@ -1783,6 +1789,7 @@ try {
       this.el.crosshairRow.classList.toggle("hidden", !IS_TOUCH);
       this.buildKeybindSettings();
       this.el.inventoryClose.addEventListener("click", function () { self._cancelHeldItem(); });
+      this.buildChestGrid();
       this.el.creativeSearch.addEventListener("input", function () { self.refreshCreativeCatalog(); });
       this.el.inventoryBackdrop.addEventListener("click", function (e) {
         if (e.target === self.el.inventoryBackdrop) {
@@ -2277,7 +2284,7 @@ try {
       const existing = await WorldStorage.get(this.currentWorldId);
       if (!existing) return null;
       const world = this.engine.world;
-      const record = { ...existing, name: this.currentWorldName || existing.name, mode: this.mode, seed: world.seed, terrainVersion: TERRAIN_VERSION, blocks: world.exportBlockChanges(), saplings: world.exportSaplings(), inventory: { slots: this.inventory.slots.slice(), counts: this.inventory.counts.map(v => v === Infinity ? -1 : v), durability: this.inventory.durability.slice(), selected: this.inventory.selected }, player: { x: this.player.position.x, y: this.player.position.y, z: this.player.position.z, health: this.health, yaw: this.player.yaw, pitch: this.player.pitch, flying: !!this.player.flying, crouching: !!this.player.crouching, hunger: this.hunger }, drops: this.engine.drops.exportItems(), playerName: this.playerName, version: (existing.version || 1) + 1, updatedAt: Date.now() };
+      const record = { ...existing, name: this.currentWorldName || existing.name, mode: this.mode, seed: world.seed, terrainVersion: TERRAIN_VERSION, blocks: world.exportBlockChanges(), saplings: world.exportSaplings(), chests: this.chests, inventory: { slots: this.inventory.slots.slice(), counts: this.inventory.counts.map(v => v === Infinity ? -1 : v), durability: this.inventory.durability.slice(), selected: this.inventory.selected }, player: { x: this.player.position.x, y: this.player.position.y, z: this.player.position.z, health: this.health, yaw: this.player.yaw, pitch: this.player.pitch, flying: !!this.player.flying, crouching: !!this.player.crouching, hunger: this.hunger }, drops: this.engine.drops.exportItems(), playerName: this.playerName, version: (existing.version || 1) + 1, updatedAt: Date.now() };
       if (this.thumbnailEnabled && !existing.thumbnail) {
         try {
           // Small procedural topographic preview: no WebGL screenshot buffer and no external image.
@@ -2429,6 +2436,8 @@ try {
       this.hunger = Number.isFinite(savedHunger) ? Math.max(0, Math.min(100, savedHunger)) : 100;
       this._hungerTick = 0; this._isEatingApple = false; this._eatingElapsed = 0;
       this.currentWorldId = record.id; this.currentWorldName = record.name; this.hasUnsavedChanges = false;
+      this.chests = record.chests && typeof record.chests === "object" ? record.chests : {};
+      this._openChestKey = null;
       const nextWorld = new World(record.seed, record.blocks || []);
       this.engine.replaceWorld(nextWorld);
       nextWorld.restoreSaplings(record.saplings || []);
@@ -2512,6 +2521,57 @@ try {
       this.refreshInventoryUI();
     },
 
+    buildChestGrid() {
+      if (!this.el.chestGrid) return;
+      this.el.chestGrid.innerHTML = "";
+      for (let i = 0; i < 27; i++) this.el.chestGrid.appendChild(this._makeChestSlotElement(i));
+    },
+    _makeChestSlotElement(index) {
+      const slot = document.createElement("div"); slot.className = "slot empty";
+      const fill = document.createElement("div"); fill.className = "slot-fill";
+      const count = document.createElement("span"); count.className = "slot-count";
+      slot.append(fill, count);
+      const click = e => { e.preventDefault(); e.stopPropagation(); this.onChestSlotClick(index); };
+      slot.addEventListener("click", click);
+      slot.addEventListener("touchstart", click, { passive: false });
+      return slot;
+    },
+    refreshChestUI() {
+      if (!this.el.chestGrid || !this._openChestKey) return;
+      const slots = this.chests[this._openChestKey] || (this.chests[this._openChestKey] = Array.from({length:27},()=>null));
+      this.el.chestGrid.querySelectorAll(".slot").forEach((el,i) => {
+        const entry=slots[i], fill=el.querySelector(".slot-fill"), count=el.querySelector(".slot-count");
+        if (!entry || entry.id == null) { fill.style.backgroundImage="none"; count.textContent=""; el.classList.add("empty"); el.title="Empty chest slot"; }
+        else { fill.style.backgroundImage='url("' + blockIconDataURL(entry.id) + '")'; count.textContent=entry.count===-1?"∞":(entry.count>1?String(entry.count):""); el.classList.remove("empty"); el.title=displayItemName(entry.id)+" ×"+(entry.count===-1?"∞":entry.count); }
+      });
+    },
+    onChestSlotClick(index) {
+      if (!this._openChestKey) return;
+      const slots=this.chests[this._openChestKey] || (this.chests[this._openChestKey]=Array.from({length:27},()=>null));
+      const entry=slots[index]; if(!entry) return;
+      const count=entry.count===-1?64:Math.max(1,Number(entry.count)||1);
+      const added=itemDefinition(entry.id)?this.inventory.addItem(entry.id,count):this.inventory.addBlock(entry.id,count);
+      if(!added){this.showBlockLabel("Inventory full");return;}
+      slots[index]=null; this.refreshChestUI(); this.refreshInventoryUI();
+      this.hasUnsavedChanges=true; this.requestAutosave();
+    },
+    depositInventoryStack(index) {
+      if(!this._openChestKey) return false;
+      const id=this.inventory.slots[index], count=this.inventory.counts[index];
+      if(id==null || count<=0) return false;
+      const slots=this.chests[this._openChestKey] || (this.chests[this._openChestKey]=Array.from({length:27},()=>null));
+      const maxStack=isToolItem(id)?1:64;
+      const total=count===Infinity?64:count;
+      const capacity=slots.reduce((sum,entry)=>sum+(!entry?maxStack:(entry.id===id && !isToolItem(id) && entry.count!==-1?Math.max(0,maxStack-entry.count):0)),0);
+      if(capacity<total) return false;
+      let remaining=total;
+      for(let i=0;i<slots.length&&remaining>0;i++) if(slots[i]&&slots[i].id===id&&!isToolItem(id)&&slots[i].count!==-1){const move=Math.min(remaining,maxStack-slots[i].count);slots[i].count+=move;remaining-=move;}
+      while(remaining>0){const empty=slots.findIndex(entry=>!entry);if(empty<0)return false;const move=Math.min(maxStack,remaining);slots[empty]={id,count:move,durability:this.inventory.durability[index]||0};remaining-=move;}
+      this.inventory.slots[index]=null;this.inventory.counts[index]=0;this.inventory.durability[index]=0;
+      this.refreshChestUI();this.refreshInventoryUI();if(this.inventory.onChange)this.inventory.onChange();
+      this.hasUnsavedChanges=true;this.requestAutosave();return true;
+    },
+
     _makeSlotElement(index, isHotbar) {
       const slot = document.createElement("div");
       slot.className = "slot";
@@ -2589,7 +2649,7 @@ try {
       const matchesCategory = recipe => {
         if (category === "tools") return /pickaxe|axe|sword|shovel|hoe/i.test(recipe.name);
         if (category === "materials") return /planks|sticks|cobblestone/i.test(recipe.name);
-        if (category === "utility") return /crafting table/i.test(recipe.name);
+        if (category === "utility") return /crafting table|chest/i.test(recipe.name);
         return true;
       };
       const recipes = available.filter(matchesCategory);
@@ -2717,6 +2777,8 @@ try {
         }
         return;
       }
+      // With a chest open, clicking a player slot deposits the complete stack.
+      if (this._openChestKey) { if (!this.depositInventoryStack(index)) this.showBlockLabel("Chest is full"); return; }
       // Inventory open: pick up / place items.
       const currentId = this.inventory.slots[index];
       const currentCount = this.inventory.counts[index];
@@ -2814,12 +2876,27 @@ try {
       this.el.heldItem.classList.remove("active");
     },
 
+    openChest(x, y, z) {
+      const key=Math.floor(x)+","+Math.floor(y)+","+Math.floor(z);
+      if(!this.chests[key]) this.chests[key]=Array.from({length:27},()=>null);
+      this._openChestKey=key;
+      if(!this._inventoryOpen) this.openInventory(false);
+      if(this.el.chestStorage) this.el.chestStorage.classList.remove("hidden");
+      if(this.el.inventoryPanel) this.el.inventoryPanel.classList.add("chest-open");
+      if(this.el.chestTitle) this.el.chestTitle.textContent="CHEST · 27 SLOTS";
+      this.el.creativeCatalog.classList.add("hidden");
+      this.refreshChestUI();this.refreshInventoryUI();
+      this.hasUnsavedChanges=true;this.requestAutosave();
+    },
     openInventory(fromCraftingTable = false) {
       if (this._inventoryOpen) { this._craftingTableOpen = !!fromCraftingTable; this.refreshCraftingRecipes(); return; }
       this._resetBreaking();
       this._inventoryOpen = true;
       this._craftingTableOpen = !!fromCraftingTable;
       this.el.inventoryBackdrop.classList.remove("hidden");
+      if (this.el.chestStorage) this.el.chestStorage.classList.toggle("hidden", !this._openChestKey);
+      if (this.el.inventoryPanel) this.el.inventoryPanel.classList.toggle("chest-open", !!this._openChestKey);
+      this.refreshChestUI();
       this.refreshCraftingRecipes();
       this.el.creativeCatalog.classList.toggle("hidden", this.mode !== "creative");
       this.refreshInventoryUI();
@@ -2832,6 +2909,9 @@ try {
     closeInventory() {
       if (!this._inventoryOpen) return;
       this._inventoryOpen = false;
+      this._openChestKey = null;
+      if(this.el.chestStorage)this.el.chestStorage.classList.add("hidden");
+      if(this.el.inventoryPanel)this.el.inventoryPanel.classList.remove("chest-open");
       this.el.inventoryBackdrop.classList.add("hidden");
       if (this.input) {
         this.input._inventoryToggle = false;
@@ -2935,6 +3015,12 @@ try {
                 const heldId = this.inventory.getSelectedBlock(); const heldTool = itemDefinition(heldId);
                 const isStone = result.blockId === BLOCK.STONE;
                 const hasCorrectTool = heldTool && ((heldTool.tool === "pickaxe" && [BLOCK.STONE,BLOCK.COBBLESTONE].includes(result.blockId)) || (heldTool.tool === "axe" && [BLOCK.WOOD,BLOCK.PLANKS,BLOCK.CRAFTING_TABLE].includes(result.blockId)) || (heldTool.tool === "shovel" && [BLOCK.DIRT,BLOCK.GRASS].includes(result.blockId)) || (heldTool.tool === "hoe" && result.blockId === BLOCK.LEAVES));
+                if (result.blockId === BLOCK.CHEST) {
+                  const chestKey=result.x+","+result.y+","+result.z;
+                  const contents=this.chests[chestKey]||[];
+                  contents.forEach(entry=>{if(entry&&entry.id!=null){const amount=entry.count===-1?64:Math.max(1,Number(entry.count)||1);for(let n=0;n<amount;n++)this.engine.drops.spawn(entry.id,result.x,result.y,result.z);}});
+                  delete this.chests[chestKey];
+                }
                 if (result.blockId === BLOCK.LEAVES) {
                   // Independent oak-leaf loot rolls use familiar Minecraft-style rates.
                   if (Math.random() < 0.05) this.engine.drops.spawn(ITEM.OAK_SAPLING, result.x, result.y, result.z);
@@ -2960,6 +3046,8 @@ try {
           const hitBlock = this.interaction.hit ? this.engine.world.getBlock(this.interaction.hit.x,this.interaction.hit.y,this.interaction.hit.z) : BLOCK.AIR;
           if (selectedItem === ITEM.APPLE) {
             this.startEatingApple();
+          } else if (hitBlock === BLOCK.CHEST) {
+            this.openChest(this.interaction.hit.x,this.interaction.hit.y,this.interaction.hit.z);
           } else if (hitBlock === BLOCK.CRAFTING_TABLE) {
             this.openInventory(true);
           } else {
