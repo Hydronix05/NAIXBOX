@@ -795,12 +795,27 @@ try {
       if (player.flying) {
         player.velocityY = (intent.jump ? settings.player.flySpeed : 0) - (intent.crouch ? settings.player.flySpeed : 0);
       } else {
-        if (intent.jump && player.onGround) { player.velocityY = this.jumpStrength; player.onGround = false; }
-        if (intent.autoJump && player.onGround && (Math.abs(player._pendingDX) + Math.abs(player._pendingDZ)) > 0.001 && this._hasLowObstacle(player, player._pendingDX, player._pendingDZ)) {
-          player.velocityY = this.jumpStrength; player.onGround = false;
+        let onLadder = false;
+        const lx = Math.floor(player.position.x), lz = Math.floor(player.position.z);
+        const ly0 = Math.floor(player.position.y), ly1 = Math.floor(player.position.y + PLAYER_HEIGHT);
+        for (let yy = ly0; yy <= ly1 && !onLadder; yy++) {
+          for (let xx = lx - 1; xx <= lx + 1 && !onLadder; xx++) {
+            for (let zz = lz - 1; zz <= lz + 1; zz++) {
+              if (this.world.getBlock(xx, yy, zz) === BLOCK.OAK_LADDER) { onLadder = true; break; }
+            }
+          }
         }
-        player.velocityY -= this.gravity * dt;
-        if (player.velocityY < -40) player.velocityY = -40;
+        if (onLadder) {
+          player.velocityY = intent.jump ? 3.0 : (intent.crouch ? -2.0 : 0);
+          player.onGround = false;
+        } else {
+          if (intent.jump && player.onGround) { player.velocityY = this.jumpStrength; player.onGround = false; }
+          if (intent.autoJump && player.onGround && (Math.abs(player._pendingDX) + Math.abs(player._pendingDZ)) > 0.001 && this._hasLowObstacle(player, player._pendingDX, player._pendingDZ)) {
+            player.velocityY = this.jumpStrength; player.onGround = false;
+          }
+          player.velocityY -= this.gravity * dt;
+          if (player.velocityY < -40) player.velocityY = -40;
+        }
       }
       if (!player.flying && !player.onGround) player._fallPeakY = player._fallPeakY === null ? player.position.y : Math.max(player._fallPeakY, player.position.y);
       const dx = player._pendingDX; const dz = player._pendingDZ; const dy = player.velocityY * dt;
