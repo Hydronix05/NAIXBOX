@@ -864,7 +864,11 @@ try {
         if (hasBinding("zoom", e.code)) self._zoomHeld = true;
         if (!wasDown) {
           if (hasBinding("cameraCycle", e.code)) self._cameraCycle = true;
-          if (hasBinding("dropItem", e.code)) { e.preventDefault(); self._dropRequested = true; }
+          if (hasBinding("dropItem", e.code)) {
+              e.preventDefault();
+              const game = window.__naixbox && window.__naixbox.game;
+              if (game && game.state === STATES.PLAYING && !game._inventoryOpen) game.dropSelectedItem();
+            }
           if (hasBinding("primaryAction", e.code)) self._breakHeld = true;
           if (hasBinding("secondaryAction", e.code)) self._placeRequested = true;
           if (hasBinding("crouch", e.code) && prefs.crouchToggleEnabled) self._crouchToggled = !self._crouchToggled;
@@ -1594,7 +1598,7 @@ try {
         canvas: document.getElementById("game-canvas"),
         hotbar: document.getElementById("hotbar"),
         blockLabel: document.getElementById("block-label"),
-        inventoryBackdrop: document.getElementById("inventory-backdrop"),
+        inventoryBackdrop: document.getElementById("inventory-backdrop"),\n        inventoryPanel: document.getElementById("inventory-panel"),
         inventoryGrid: document.getElementById("inventory-grid"),
         inventoryHotbar: document.getElementById("inventory-hotbar"),
         creativeCatalog: document.getElementById("creative-catalog"),
@@ -1690,6 +1694,16 @@ try {
           self.el.heldItem.style.left = (e.clientX - 22) + "px";
           self.el.heldItem.style.top = (e.clientY - 22) + "px";
         }
+      });
+      // Releasing a held stack outside the inventory panel drops the entire stack.
+      document.addEventListener("pointerup", function (e) {
+        if (!self._inventoryOpen || self._heldBlockId === null) return;
+        const panel = self.el.inventoryPanel || document.getElementById("inventory-panel");
+        if (!panel) return;
+        const rect = panel.getBoundingClientRect();
+        const releasedInside = e.clientX >= rect.left && e.clientX <= rect.right &&
+          e.clientY >= rect.top && e.clientY <= rect.bottom;
+        if (!releasedInside) self._dropHeldInventoryStack();
       });
       this.lookHint = document.createElement("div");
       this.lookHint.textContent = "Click to look around";
@@ -2639,6 +2653,24 @@ try {
         if (this.inventory.onChange) this.inventory.onChange();
         // If placed back in the same slot, this is a no-op.
       }
+    },
+
+    _dropHeldInventoryStack() {
+      if (this._heldBlockId === null) return false;
+      const itemId = this._heldBlockId;
+      const count = this._heldBlockCount === Infinity ? 1 : Math.max(1, Number(this._heldBlockCount) || 1);
+      const pos = this.player && this.player.position ? this.player.position : { x: 0, y: 0, z: 0 };
+      for (let i = 0; i < count; i++) {
+        this.engine.drops.spawn(itemId, Math.floor(pos.x), Math.floor(pos.y + 0.5), Math.floor(pos.z));
+      }
+      this._heldBlockId = null;
+      this._heldBlockCount = 0;
+      this._heldDurability = 0;
+      this._heldFromSlot = null;
+      this._hideHeldItem();
+      this.refreshInventoryUI();
+      if (this.inventory.onChange) this.inventory.onChange();
+      return true;
     },
 
     _cancelHeldItem() {
