@@ -3028,7 +3028,7 @@ try {
                   if (Math.random() < 0.05) this.engine.drops.spawn(ITEM.OAK_SAPLING, result.x, result.y, result.z);
                   if (Math.random() < 0.001) this.engine.drops.spawn(ITEM.GIANT_OAK_SAPLING, result.x, result.y, result.z);
                   if (Math.random() < 0.02) this.engine.drops.spawn(ITEM.STICK, result.x, result.y, result.z);
-                  if (Math.random() < 0.005) this.engine.drops.spawn(ITEM.APPLE, result.x, result.y, result.z);
+                  if (Math.random() < 0.05) this.engine.drops.spawn(ITEM.APPLE, result.x, result.y, result.z);
                 } else if (result.blockId === BLOCK.OAK_SAPLING) {
                   this.engine.drops.spawn(ITEM.OAK_SAPLING, result.x, result.y, result.z);
                 } else if (result.blockId === BLOCK.GIANT_OAK_SAPLING) {
