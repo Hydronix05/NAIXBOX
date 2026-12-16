@@ -58,6 +58,49 @@ const oakTrapdoor = pixels([
   "11111111"
 ]);
 
+// Shape coordinates use a 16x16x16 grid inside each world cell.
+const FULL_CUBE = Object.freeze([[0,0,0,16,16,16]]);
+const SHAPE_REGISTRY = Object.freeze({
+  [BLOCK.OAK_DOOR]: (state={}) => {
+    const face=state.face||"pz", open=!!state.open, left=state.hinge!=="right";
+    if(face==="px"||face==="nx") return [[open?(left?0:14):6,0,0,open?(left?2:16):10,16,16]];
+    return [[0,0,open?(left?0:14):6,16,16,open?(left?2:16):10]];
+  },
+  [BLOCK.OAK_LADDER]: (state={}) => {
+    const face=state.face||"pz", boxes=[];
+    if(face==="pz"||face==="nz") {
+      const z=face==="pz"?0:15;
+      boxes.push([2,0,z,4,16,z+1],[12,0,z,14,16,z+1]);
+      for(let y=2;y<16;y+=3) boxes.push([4,y,z,12,Math.min(16,y+1),z+1]);
+    } else {
+      const x=face==="px"?0:15;
+      boxes.push([x,0,2,x+1,16,4],[x,0,12,x+1,16,14]);
+      for(let y=2;y<16;y+=3) boxes.push([x,y,4,x+1,Math.min(16,y+1),12]);
+    }
+    return boxes;
+  },
+  [BLOCK.OAK_TRAPDOOR]: (state={}) => {
+    if(state.open) {
+      if(state.face==="px"||state.face==="nx") return [[0,state.hinge==="top"?14:0,0,16,state.hinge==="top"?16:2,16]];
+      if(state.face==="pz"||state.face==="nz") return [[0,state.hinge==="top"?14:0,0,16,state.hinge==="top"?16:2,16]];
+      return [[0,0,14,16,16,16]];
+    }
+    if(state.face==="px"||state.face==="nx") return [[state.face==="px"?13:2,0,0,state.face==="px"?15:3,16,16]];
+    if(state.face==="pz"||state.face==="nz") return [[0,0,state.face==="pz"?13:2,16,16,state.face==="pz"?15:3]];
+    return [[0,state.top?13:0,0,16,state.top?15:3,16]];
+  }
+});
+export function getBlockShapeBoxes(id,state={},purpose="render") {
+  const shape=SHAPE_REGISTRY[Number(id)];
+  if(shape) return purpose==="collision" && Number(id)===BLOCK.OAK_LADDER ? [] : shape(state||{});
+  return getBlockDef(id).solid ? FULL_CUBE : [];
+}
+export function blockOccludesFace(id,state={}) {
+  const boxes=getBlockShapeBoxes(id,state,"occlusion");
+  return boxes.length===1 && boxes[0][0]===0 && boxes[0][1]===0 && boxes[0][2]===0 &&
+    boxes[0][3]===16 && boxes[0][4]===16 && boxes[0][5]===16;
+}
+
 export const BLOCK_DEFINITIONS = Object.freeze([
   { id: BLOCK.AIR, key: "air", displayName: "Air", solid: false, transparent: true, breakable: false, survivalBreakable: false, color: 0x000000, palette: [0x000000] },
   { id: BLOCK.STONE, key: "stone", displayName: "Stone", solid: true, transparent: false, breakable: true, survivalBreakable: true, breakTime: 7.5, color: 0x858991, palette: [0x858991,0x737982,0x9ba0a8], pixels: stone },
