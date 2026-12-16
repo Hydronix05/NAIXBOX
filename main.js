@@ -734,18 +734,26 @@ try {
         player.velocityY -= this.gravity * dt;
         if (player.velocityY < -40) player.velocityY = -40;
       }
+      if (!player.flying && !player.onGround) player._fallPeakY = player._fallPeakY === null ? player.position.y : Math.max(player._fallPeakY, player.position.y);
       const dx = player._pendingDX; const dz = player._pendingDZ; const dy = player.velocityY * dt;
       this._moveAxis(player, 0, dx);
       this._moveAxis(player, 2, dz);
       const hitY = this._moveAxis(player, 1, dy);
       if (player.flying) {
         player.onGround = false;
-      } else if (hitY === "floor") { player.onGround = true; player.velocityY = 0; }
+      } else if (hitY === "floor") {
+        player.onGround = true;
+        const fallDistance = player._fallPeakY === null ? 0 : Math.max(0, player._fallPeakY - player.position.y);
+        player._fallPeakY = player.position.y;
+        player.velocityY = 0;
+        if (fallDistance > 3 && typeof this.onFallDamage === "function") this.onFallDamage(Math.ceil(fallDistance - 3));
+      }
       else if (hitY === "ceiling") { player.velocityY = 0; player.onGround = false; }
       else { player.onGround = false; }
       if (player.position.y < FALL_LIMIT_Y) {
-        player.position.x = 8.5; player.position.y = this.world.groundHeightAt(8, 8) + 8; player.position.z = 8.5;
+        player.position.y = FALL_LIMIT_Y;
         player.velocityY = 0;
+        if (typeof this.onFallDamage === "function") this.onFallDamage(1000);
       }
     }
     _hasLeadingSupport(x, y, z, axis, delta) {
@@ -819,6 +827,7 @@ try {
       this.physics = physics;
       this.position = { x: 8.5, y: 30, z: 8.5 };
       this.velocityY = 0;
+      this._fallPeakY = null;
       this.yaw = 0; this.pitch = 0; this.onGround = false;
       this.eyeHeight = PLAYER_EYE_HEIGHT;
       this.crouchHeight = 1.5;
@@ -1619,6 +1628,7 @@ try {
     _labelTimeout: null,
     _inventoryOpen: false,
     hunger: 100,
+    health: 100,
     _hungerTick: 0,
     _isEatingApple: false,
     _eatingElapsed: 0,
@@ -2264,7 +2274,7 @@ try {
       const existing = await WorldStorage.get(this.currentWorldId);
       if (!existing) return null;
       const world = this.engine.world;
-      const record = { ...existing, name: this.currentWorldName || existing.name, mode: this.mode, seed: world.seed, terrainVersion: TERRAIN_VERSION, blocks: world.exportBlockChanges(), saplings: world.exportSaplings(), inventory: { slots: this.inventory.slots.slice(), counts: this.inventory.counts.map(v => v === Infinity ? -1 : v), durability: this.inventory.durability.slice(), selected: this.inventory.selected }, player: { x: this.player.position.x, y: this.player.position.y, z: this.player.position.z, yaw: this.player.yaw, pitch: this.player.pitch, flying: !!this.player.flying, crouching: !!this.player.crouching, hunger: this.hunger }, drops: this.engine.drops.exportItems(), playerName: this.playerName, version: (existing.version || 1) + 1, updatedAt: Date.now() };
+      const record = { ...existing, name: this.currentWorldName || existing.name, mode: this.mode, seed: world.seed, terrainVersion: TERRAIN_VERSION, blocks: world.exportBlockChanges(), saplings: world.exportSaplings(), inventory: { slots: this.inventory.slots.slice(), counts: this.inventory.counts.map(v => v === Infinity ? -1 : v), durability: this.inventory.durability.slice(), selected: this.inventory.selected }, player: { x: this.player.position.x, y: this.player.position.y, z: this.player.position.z, health: this.health, yaw: this.player.yaw, pitch: this.player.pitch, flying: !!this.player.flying, crouching: !!this.player.crouching, hunger: this.hunger }, drops: this.engine.drops.exportItems(), playerName: this.playerName, version: (existing.version || 1) + 1, updatedAt: Date.now() };
       if (this.thumbnailEnabled && !existing.thumbnail) {
         try {
           // Small procedural topographic preview: no WebGL screenshot buffer and no external image.
@@ -2428,7 +2438,7 @@ try {
         this.inventory.selected = Math.max(0, Math.min(HOTBAR_SLOTS - 1, Number(record.inventory.selected) || 0));
       } else if (this.mode === "creative") this.inventory.setCreativeLoadout(); else this.inventory.setSurvivalLoadout();
       if (record.player && Number.isFinite(record.player.x) && Number.isFinite(record.player.y) && Number.isFinite(record.player.z)) {
-        this.player.position.x = record.player.x; this.player.position.y = record.player.y; this.player.position.z = record.player.z; this.player.yaw = Number(record.player.yaw) || 0; this.player.pitch = Number(record.player.pitch) || 0; this.player.flying = !!record.player.flying; this.player.velocityY = 0; this.player.onGround = false; this.player.crouching = !!record.player.crouching;
+        this.player.position.x = record.player.x; this.player.position.y = record.player.y; this.player.position.z = record.player.z; this.player.yaw = Number(record.player.yaw) || 0; this.player.pitch = Number(record.player.pitch) || 0; this.player.flying = !!record.player.flying; this.player.velocityY = 0; this.player.onGround = false; this.player._fallPeakY = this.player.position.y; this.player.crouching = !!record.player.crouching;
       } else this.placePlayerAtSpawn();
       this.engine.setPlayerBlockPosition(this.player.position.x, this.player.position.z);
       this._lastTrackedPosition = { x: this.player.position.x, y: this.player.position.y, z: this.player.position.z, yaw: this.player.yaw, pitch: this.player.pitch, flying: !!this.player.flying, crouching: !!this.player.crouching };
