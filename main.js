@@ -3024,11 +3024,7 @@ try {
                   delete this.chests[chestKey];
                 }
                 if (result.blockId === BLOCK.LEAVES) {
-                  // Independent oak-leaf loot rolls use familiar Minecraft-style rates.
-                  if (Math.random() < 0.05) this.engine.drops.spawn(ITEM.OAK_SAPLING, result.x, result.y, result.z);
-                  if (Math.random() < 0.001) this.engine.drops.spawn(ITEM.GIANT_OAK_SAPLING, result.x, result.y, result.z);
-                  if (Math.random() < 0.02) this.engine.drops.spawn(ITEM.STICK, result.x, result.y, result.z);
-                  if (Math.random() < 0.05) this.engine.drops.spawn(ITEM.APPLE, result.x, result.y, result.z);
+                  this.dropLeafLoot(result.x, result.y, result.z);
                 } else if (result.blockId === BLOCK.OAK_SAPLING) {
                   this.engine.drops.spawn(ITEM.OAK_SAPLING, result.x, result.y, result.z);
                 } else if (result.blockId === BLOCK.GIANT_OAK_SAPLING) {
@@ -3069,6 +3065,27 @@ try {
           this.lookHint.style.display = (this.input.pointerLocked || this._inventoryOpen) ? "none" : "block";
         }
       } else this.lookHint.style.display = "none";
+    },
+
+    dropLeafLoot(x, y, z) {
+      // Apple drops are guaranteed once per 20 leaves, rather than relying
+      // on a random roll that can produce extremely long unlucky streaks.
+      this._leavesBrokenForApple = (this._leavesBrokenForApple || 0) + 1;
+      if (this._leavesBrokenForApple >= 20) {
+        this._leavesBrokenForApple -= 20;
+        this.engine.drops.spawn(ITEM.APPLE, x, y, z);
+      }
+
+      // Other leaf drops use independent probability rolls.
+      if (Math.random() < 0.05) {
+        this.engine.drops.spawn(ITEM.OAK_SAPLING, x, y, z);
+      }
+      if (Math.random() < 0.001) {
+        this.engine.drops.spawn(ITEM.GIANT_OAK_SAPLING, x, y, z);
+      }
+      if (Math.random() < 0.02) {
+        this.engine.drops.spawn(ITEM.STICK, x, y, z);
+      }
     },
 
     dropSelectedItem() {
