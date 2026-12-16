@@ -240,23 +240,18 @@ try {
                 // Deep center, shallower near the bank; water tops share one
                 // world-space height so the pond reads as a calm, level pool.
                 const depth = distance < 0.30 ? 3 : (distance < 0.58 ? 2 : 1);
-                const floorY = waterLevel - depth;
+                // Clamp the floor to the original surface so low terrain never
+                // leaves a floating pool with an air gap underneath it.
+                const floorY = Math.min(waterLevel - depth, groundY);
+                const floorIndex = chunk._index(lx, floorY - MIN_WORLD_Y, lz);
+                chunk.data[floorIndex] = BLOCK.DIRT;
                 for (let wy = Math.max(MIN_WORLD_Y + 1, floorY + 1); wy <= waterLevel; wy++) {
-                  if (wy > groundY) {
-                    chunk.data[chunk._index(lx, wy - MIN_WORLD_Y, lz)] = BLOCK.WATER;
-                  } else if (wy === waterLevel) {
-                    chunk.data[chunk._index(lx, wy - MIN_WORLD_Y, lz)] = BLOCK.WATER;
-                  } else if (wy > floorY) {
-                    chunk.data[chunk._index(lx, wy - MIN_WORLD_Y, lz)] = BLOCK.WATER;
-                  }
+                  chunk.data[chunk._index(lx, wy - MIN_WORLD_Y, lz)] = BLOCK.WATER;
                 }
-                // Clear any raised terrain above the flat water surface.
+                // Cut raised ground back to the shared waterline.
                 for (let wy = waterLevel + 1; wy <= groundY; wy++) {
                   chunk.data[chunk._index(lx, wy - MIN_WORLD_Y, lz)] = BLOCK.AIR;
                 }
-                // Keep a natural dirt floor under the water.
-                const floorIndex = chunk._index(lx, Math.max(0, floorY - MIN_WORLD_Y), lz);
-                chunk.data[floorIndex] = BLOCK.DIRT;
               } else if (distance <= 1.18 && chunk.data[topIndex] === BLOCK.GRASS) {
                 // Uneven grassy/sandy rim around the shoreline.
                 const edgeRoll = hash2(wx, wz, seed + 48127);
