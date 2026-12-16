@@ -3006,7 +3006,7 @@ try {
 
     startEatingApple() {
       if (this._isEatingApple || this.inventory.getSelectedBlock() !== ITEM.APPLE) return false;
-      if (this.hunger >= 100) { this.showBlockLabel("HUNGER IS FULL"); return false; }
+      if (this.hunger >= 100 && this.health >= 100) { this.showBlockLabel("HEALTH AND HUNGER FULL"); return false; }
       this._isEatingApple = true; this._eatingElapsed = 0;
       if (this.el.eatProgress) this.el.eatProgress.classList.add("active");
       if (this.el.eatProgressFill) this.el.eatProgressFill.style.width = "0%";
@@ -3016,11 +3016,23 @@ try {
     finishEatingApple() {
       if (!this._isEatingApple) return;
       this.inventory.consumeSelected();
-      this.hunger = Math.min(100, this.hunger + 25);
+
+      // Food fills hunger first; any overflow is converted into health.
+      const foodValue = 25;
+      const hungerRestored = Math.min(foodValue, Math.max(0, 100 - this.hunger));
+      const healthRestored = Math.min(foodValue - hungerRestored, Math.max(0, 100 - this.health));
+      this.hunger = Math.min(100, this.hunger + hungerRestored);
+      this.health = Math.min(100, this.health + healthRestored);
+
       this._isEatingApple = false; this._eatingElapsed = 0;
       if (this.el.eatProgress) this.el.eatProgress.classList.remove("active");
       if (this.el.eatProgressFill) this.el.eatProgressFill.style.width = "0%";
-      this.updateHungerUI(); this.showBlockLabel("HUNGER RESTORED");
+      this.updateHungerUI();
+      this.updateHealthUI();
+      const restored = [];
+      if (hungerRestored > 0) restored.push("HUNGER +" + Math.round(hungerRestored));
+      if (healthRestored > 0) restored.push("HEALTH +" + Math.round(healthRestored));
+      this.showBlockLabel(restored.length ? restored.join(" | ") : "FOOD CONSUMED");
       this.hasUnsavedChanges = true; this.requestAutosave();
     },
     cancelEatingApple() {
