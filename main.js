@@ -1,7 +1,7 @@
 
 import { settings, keybinds, mouseBinds, prefs, saveSettings, hasBinding } from "./settings.js";
 import * as THREE from "./three.module.js";
-import { BLOCK, BLOCK_DEFINITIONS, getBlockDef } from "./blocks.js";
+import { BLOCK, BLOCK_DEFINITIONS, getBlockDef, getBlockShapeBoxes, blockOccludesFace } from "./blocks.js";
 
 const ITEM = Object.freeze({ STICK: 100, WOOD_PICKAXE: 101, WOOD_AXE: 102, WOOD_SWORD: 103, WOOD_SHOVEL: 104, WOOD_HOE: 105, APPLE: 106, OAK_SAPLING: 107, GIANT_OAK_SAPLING: 108, STONE_PICKAXE: 111, STONE_AXE: 112, STONE_SWORD: 113, STONE_SHOVEL: 114, STONE_HOE: 115 });
 const ITEM_DEFS = Object.freeze({
@@ -543,11 +543,8 @@ try {
       const wy = MIN_WORLD_Y + ly;
       const wz = this.cz * this.sizeZ + lz;
       const id = this.inBounds(lx, ly, lz) ? this.getBlock(lx, ly, lz) : world.getBlock(wx, wy, wz);
-      // Only full opaque cubes may hide a neighbouring cube face.
-      // Doors, trapdoors and ladders occupy partial shapes, so they must
-      // never cause the neighbouring block's face to be culled.
-      if (id === BLOCK.OAK_DOOR || id === BLOCK.OAK_LADDER || id === BLOCK.OAK_TRAPDOOR) return false;
-      return !!getBlockDef(id).solid;
+      const state = world.getBlockState(wx, wy, wz);
+      return blockOccludesFace(id, state);
     }
     _emitFace(positions, normals, colors, uvs, bx, by, bz, corners, normal, color, tile) {
       const v0 = [bx + corners[0][0], by + corners[0][1], bz + corners[0][2]];
