@@ -1365,7 +1365,9 @@ try {
       for (let i = 0; i < this.slots.length; i++) {
         if (this.slots[i] === null) {
           this.slots[i] = blockId; this.counts[i] = Infinity;
-          if (this.onChange) this.onChange();
+          // Newly chosen Creative blocks should become the held item immediately.
+          if (i < HOTBAR_SLOTS) this.selectSlot(i);
+          else if (this.onChange) this.onChange();
           return true;
         }
       }
@@ -1410,7 +1412,7 @@ try {
 
     // Survival stacks blocks by type and increments their visible count.
     addBlock(blockId, count = 1) {
-      if (blockId === BLOCK.AIR || blockId > BLOCK.OAK_TRAPDOOR) return false;
+      if (blockId === BLOCK.AIR || blockId > BLOCK.WATER) return false;
       const capacity = this.slots.reduce((sum,id,i) => sum + (id === blockId ? Math.max(0,64-this.counts[i]) : id === null ? 64 : 0),0);
       if (capacity < count) return false;
       let remaining = count;
