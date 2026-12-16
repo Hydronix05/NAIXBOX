@@ -224,10 +224,10 @@ try {
   };
 
   // Compact nearest-neighbour block atlas: every face tile is 8x8 pixels.
-  const BLOCK_ATLAS_ROWS = BLOCK_DEFINITIONS.filter(def => def.id >= 1 && def.id <= BLOCK.OAK_TRAPDOOR).length;
+  const BLOCK_ATLAS_ROWS = BLOCK_DEFINITIONS.filter(def => def.id >= 1 && def.id <= BLOCK.WATER).length;
   const BLOCK_ATLAS_HEIGHT = BLOCK_ATLAS_ROWS * 8;
   function createBlockAtlas() {
-    const defs = BLOCK_DEFINITIONS.filter(def => def.id >= 1 && def.id <= BLOCK.OAK_TRAPDOOR);
+    const defs = BLOCK_DEFINITIONS.filter(def => def.id >= 1 && def.id <= BLOCK.WATER);
     const canvas = document.createElement("canvas");
     canvas.width = 24; canvas.height = BLOCK_ATLAS_HEIGHT;
     const ctx = canvas.getContext("2d", { alpha: false });
