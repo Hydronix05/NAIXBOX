@@ -1415,7 +1415,7 @@ html, body {
 #hud .hunger-status {
   left:auto;
   right:calc(50% - 250px);
-  bottom:calc(20px + var(--slot-size) + 54px);
+  bottom:calc(20px + var(--slot-size) + 36px);
   transform:none;
 }
 @media (max-width:900px) {
@@ -1424,7 +1424,7 @@ html, body {
 @media (max-width:520px) {
   #hud .hunger-status {
     right:calc(50% - 205px);
-    bottom:calc(8px + var(--slot-size) + 44px);
+    bottom:calc(8px + var(--slot-size) + 30px);
     gap:5px;
     padding:4px 6px;
     font-size:8px;
@@ -1433,6 +1433,6 @@ html, body {
 }
 @media (pointer:coarse) {
   #hud .hunger-status {
-    bottom:calc(env(safe-area-inset-bottom) + 8px + var(--slot-size) + 50px);
+    bottom:calc(env(safe-area-inset-bottom) + 8px + var(--slot-size) + 34px);
   }
 }
