@@ -1484,3 +1484,27 @@ html, body {
 .chest-storage.hidden { display: none !important; }
 .chest-open .crafting-recipes-panel { display: none !important; }
 .chest-open #creative-catalog { display: none !important; }
+
+
+/* World-entry preload overlay */
+.world-loading-screen {
+  position:fixed; inset:0; z-index:15000;
+  display:flex; align-items:center; justify-content:center;
+  padding:20px;
+  background:radial-gradient(ellipse at center,#202833 0%,#11161d 68%,#090c10 100%);
+}
+.world-loading-screen.hidden { display:none !important; }
+.world-loading-panel {
+  width:min(440px,100%); padding:30px 26px;
+  border:1px solid rgba(190,207,228,.18); border-radius:14px;
+  background:rgba(15,20,27,.92);
+  box-shadow:0 24px 80px rgba(0,0,0,.48);
+  text-align:center;
+}
+.world-loading-brand { color:#f0f3f7; font-size:27px; font-weight:900; letter-spacing:5px; }
+.world-loading-kicker { margin-top:12px; color:#d4b36f; font-size:9px; font-weight:900; letter-spacing:2px; }
+.world-loading-label { min-height:20px; margin:22px 0 12px; color:#dbe2eb; font-size:12px; letter-spacing:.5px; }
+.world-loading-track { width:100%; height:7px; overflow:hidden; border-radius:8px; background:#29313c; }
+.world-loading-fill { width:0; height:100%; border-radius:8px; background:linear-gradient(90deg,#8aa9d1,#d4b36f); transition:width 100ms linear; }
+.world-loading-count { margin-top:12px; color:#aeb9c7; font:10px ui-monospace,Menlo,Consolas,monospace; }
+.world-loading-note { margin-top:22px; color:#657386; font-size:9px; letter-spacing:.7px; text-transform:uppercase; }
