@@ -407,6 +407,13 @@ html, body {
 .break-progress { position:absolute; top:calc(50% + 22px); left:50%; width:64px; height:4px; transform:translateX(-50%); background:rgba(0,0,0,.45); border-radius:5px; overflow:hidden; opacity:0; transition:opacity 80ms linear; }
 .break-progress.active { opacity:1; }
 .break-progress > div { width:0; height:100%; background:#fff; transition:width 60ms linear; }
+.hunger-status { position:absolute; bottom:76px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:7px; padding:4px 8px; border:1px solid rgba(255,255,255,.18); border-radius:6px; background:rgba(0,0,0,.55); color:#fff; font:700 9px ui-monospace,Menlo,Consolas,monospace; letter-spacing:1px; white-space:nowrap; }
+.hunger-track { width:100px; height:7px; overflow:hidden; border-radius:5px; background:rgba(255,255,255,.18); }
+.hunger-track > div { width:100%; height:100%; background:#d69b42; transition:width 180ms linear; }
+.eat-progress { position:absolute; bottom:112px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:8px; padding:5px 9px; border:1px solid #3a404a; border-radius:6px; background:rgba(0,0,0,.72); color:#fff; font-size:10px; letter-spacing:1px; text-transform:uppercase; opacity:0; pointer-events:none; transition:opacity 120ms linear; }
+.eat-progress.active { opacity:1; }
+.eat-progress-track { width:90px; height:5px; border-radius:5px; overflow:hidden; background:rgba(255,255,255,.2); }
+.eat-progress-track > div { width:0; height:100%; background:#d69b42; transition:width 60ms linear; }
 @media (max-width:700px) {
   .inventory-panel { padding:12px; max-height:94vh; }
   .inventory-layout { gap:10px; }
