@@ -224,10 +224,10 @@ try {
   };
 
   // Compact nearest-neighbour block atlas: every face tile is 8x8 pixels.
-  const BLOCK_ATLAS_ROWS = BLOCK_DEFINITIONS.filter(def => def.id >= 1 && def.id <= BLOCK.CHEST).length;
+  const BLOCK_ATLAS_ROWS = BLOCK_DEFINITIONS.filter(def => def.id >= 1 && def.id <= BLOCK.OAK_TRAPDOOR).length;
   const BLOCK_ATLAS_HEIGHT = BLOCK_ATLAS_ROWS * 8;
   function createBlockAtlas() {
-    const defs = BLOCK_DEFINITIONS.filter(def => def.id >= 1 && def.id <= BLOCK.CHEST);
+    const defs = BLOCK_DEFINITIONS.filter(def => def.id >= 1 && def.id <= BLOCK.OAK_TRAPDOOR);
     const canvas = document.createElement("canvas");
     canvas.width = 24; canvas.height = BLOCK_ATLAS_HEIGHT;
     const ctx = canvas.getContext("2d", { alpha: false });
@@ -416,6 +416,32 @@ try {
             const wx = px + lx; const wz = pz + lz; const worldY = MIN_WORLD_Y + ly;
             if (id === BLOCK.OAK_SAPLING || id === BLOCK.GIANT_OAK_SAPLING) {
               this._emitPlant(positions, normals, colors, uvs, wx, worldY, wz, blockAtlasTile(BLOCK.LEAVES, "px"), id === BLOCK.GIANT_OAK_SAPLING);
+              continue;
+            }
+            if (id === BLOCK.OAK_DOOR) {
+              const tile = blockAtlasTile(id, "pz");
+              const panel = [[0.08,0,0.08],[0.92,0,0.08],[0.92,1,0.08],[0.08,1,0.08]];
+              this._emitFace(positions,normals,colors,uvs,wx,worldY,wz,panel,[0,0,1],def.color,tile);
+              this._emitFace(positions,normals,colors,uvs,wx,worldY,wz,[panel[1],panel[0],panel[3],panel[2]],[0,0,-1],def.color,tile);
+              continue;
+            }
+            if (id === BLOCK.OAK_LADDER) {
+              const tile = blockAtlasTile(id, "pz");
+              const emitLadderPart = (x0,x1,y0,y1) => {
+                const q = [[x0,y0,0.055],[x1,y0,0.055],[x1,y1,0.055],[x0,y1,0.055]];
+                this._emitFace(positions,normals,colors,uvs,wx,worldY,wz,q,[0,0,1],def.color,tile);
+                this._emitFace(positions,normals,colors,uvs,wx,worldY,wz,[q[1],q[0],q[3],q[2]],[0,0,-1],def.color,tile);
+              };
+              emitLadderPart(0.10,0.22,0.02,0.98);
+              emitLadderPart(0.78,0.90,0.02,0.98);
+              for (let rung=0;rung<5;rung++) { const y0=0.12+rung*0.18; emitLadderPart(0.20,0.80,y0,y0+0.075); }
+              continue;
+            }
+            if (id === BLOCK.OAK_TRAPDOOR) {
+              const tile = blockAtlasTile(id, "py");
+              const top = [[0.04,0.16,0.04],[0.96,0.16,0.04],[0.96,0.16,0.96],[0.04,0.16,0.96]];
+              this._emitFace(positions,normals,colors,uvs,wx,worldY,wz,top,[0,1,0],def.color,tile);
+              this._emitFace(positions,normals,colors,uvs,wx,worldY,wz,[top[3],top[2],top[1],top[0]],[0,-1,0],def.color,tile);
               continue;
             }
             for (const faceName in FACES) {
@@ -1316,7 +1342,7 @@ try {
 
     // Survival stacks blocks by type and increments their visible count.
     addBlock(blockId, count = 1) {
-      if (blockId === BLOCK.AIR || blockId > BLOCK.CHEST) return false;
+      if (blockId === BLOCK.AIR || blockId > BLOCK.OAK_TRAPDOOR) return false;
       const capacity = this.slots.reduce((sum,id,i) => sum + (id === blockId ? Math.max(0,64-this.counts[i]) : id === null ? 64 : 0),0);
       if (capacity < count) return false;
       let remaining = count;
@@ -1336,6 +1362,9 @@ try {
     { name: "Sticks", output: ITEM.STICK, amount: 4, ingredients: { [BLOCK.PLANKS]: 2 }, station: "inventory", pattern: ["P","P"] },
     { name: "Crafting Table", output: BLOCK.CRAFTING_TABLE, amount: 1, ingredients: { [BLOCK.PLANKS]: 4 }, station: "inventory", pattern: ["PP","PP"] },
     { name: "Chest", output: BLOCK.CHEST, amount: 1, ingredients: { [BLOCK.PLANKS]: 8 }, station: "inventory", pattern: ["PPP","P P","PPP"] },
+    { name: "Oak Door", output: BLOCK.OAK_DOOR, amount: 3, ingredients: { [BLOCK.PLANKS]: 6 }, station: "inventory", pattern: ["PP","PP","PP"] },
+    { name: "Oak Ladder", output: BLOCK.OAK_LADDER, amount: 3, ingredients: { [ITEM.STICK]: 7 }, station: "inventory", pattern: ["S S","SSS","S S"] },
+    { name: "Oak Trapdoor", output: BLOCK.OAK_TRAPDOOR, amount: 2, ingredients: { [BLOCK.PLANKS]: 6 }, station: "inventory", pattern: ["PPP","PPP"] },
     ...[
       ["Pickaxe", ITEM.WOOD_PICKAXE, ITEM.STONE_PICKAXE, ["MMM"," S "," S "], 3,2],
       ["Axe", ITEM.WOOD_AXE, ITEM.STONE_AXE, ["MM ","MS "," S "], 3,2],
@@ -1405,7 +1434,7 @@ try {
     tryPlace(blockId) {
       if (!this.hit) return false;
       const isSapling = blockId === BLOCK.OAK_SAPLING || blockId === BLOCK.GIANT_OAK_SAPLING;
-      if (!(blockId >= BLOCK.STONE && blockId <= BLOCK.CHEST) && !isSapling) return false;
+      if (!(blockId >= BLOCK.STONE && blockId <= BLOCK.OAK_TRAPDOOR) && !isSapling) return false;
       const px = this.hit.x + this.hit.nx, py = this.hit.y + this.hit.ny, pz = this.hit.z + this.hit.nz;
       if (!this.world.isInsideWorld(px, py, pz)) return false;
       if (this.world.getBlock(px, py, pz) !== BLOCK.AIR) return false;
@@ -2651,7 +2680,7 @@ try {
       const matchesCategory = recipe => {
         if (category === "tools") return /pickaxe|axe|sword|shovel|hoe/i.test(recipe.name);
         if (category === "materials") return /planks|sticks|cobblestone/i.test(recipe.name);
-        if (category === "utility") return /crafting table|chest/i.test(recipe.name);
+        if (category === "utility") return /crafting table|chest|door|ladder|trapdoor/i.test(recipe.name);
         return true;
       };
       const recipes = available.filter(matchesCategory);
@@ -3001,7 +3030,7 @@ try {
           } else {
             const heldId = this.inventory.getSelectedBlock();
             const heldTool = itemDefinition(heldId);
-            const effectiveTool = heldTool && ((heldTool.tool === "pickaxe" && [BLOCK.STONE,BLOCK.COBBLESTONE].includes(blockId)) || (heldTool.tool === "axe" && [BLOCK.WOOD,BLOCK.PLANKS,BLOCK.CRAFTING_TABLE].includes(blockId)) || (heldTool.tool === "shovel" && [BLOCK.DIRT,BLOCK.GRASS].includes(blockId)) || (heldTool.tool === "hoe" && blockId === BLOCK.LEAVES));
+            const effectiveTool = heldTool && ((heldTool.tool === "pickaxe" && [BLOCK.STONE,BLOCK.COBBLESTONE].includes(blockId)) || (heldTool.tool === "axe" && [BLOCK.WOOD,BLOCK.PLANKS,BLOCK.CRAFTING_TABLE,BLOCK.OAK_DOOR,BLOCK.OAK_LADDER,BLOCK.OAK_TRAPDOOR].includes(blockId)) || (heldTool.tool === "shovel" && [BLOCK.DIRT,BLOCK.GRASS].includes(blockId)) || (heldTool.tool === "hoe" && blockId === BLOCK.LEAVES));
             const speed = effectiveTool ? (heldTool.tier === "stone" ? 5.0 : 2.8) : 1;
             const breakDuration = def.breakTime / speed;
             if (this._breakingTarget !== targetKey) { this._breakingTarget = targetKey; this._breakingElapsed = 0; }
@@ -3016,7 +3045,7 @@ try {
               if (result && result.broken) {
                 const heldId = this.inventory.getSelectedBlock(); const heldTool = itemDefinition(heldId);
                 const isStone = result.blockId === BLOCK.STONE;
-                const hasCorrectTool = heldTool && ((heldTool.tool === "pickaxe" && [BLOCK.STONE,BLOCK.COBBLESTONE].includes(result.blockId)) || (heldTool.tool === "axe" && [BLOCK.WOOD,BLOCK.PLANKS,BLOCK.CRAFTING_TABLE].includes(result.blockId)) || (heldTool.tool === "shovel" && [BLOCK.DIRT,BLOCK.GRASS].includes(result.blockId)) || (heldTool.tool === "hoe" && result.blockId === BLOCK.LEAVES));
+                const hasCorrectTool = heldTool && ((heldTool.tool === "pickaxe" && [BLOCK.STONE,BLOCK.COBBLESTONE].includes(result.blockId)) || (heldTool.tool === "axe" && [BLOCK.WOOD,BLOCK.PLANKS,BLOCK.CRAFTING_TABLE,BLOCK.OAK_DOOR,BLOCK.OAK_LADDER,BLOCK.OAK_TRAPDOOR].includes(result.blockId)) || (heldTool.tool === "shovel" && [BLOCK.DIRT,BLOCK.GRASS].includes(result.blockId)) || (heldTool.tool === "hoe" && result.blockId === BLOCK.LEAVES));
                 if (result.blockId === BLOCK.CHEST) {
                   const chestKey=result.x+","+result.y+","+result.z;
                   const contents=this.chests[chestKey]||[];
