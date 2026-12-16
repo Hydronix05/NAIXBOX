@@ -2857,7 +2857,8 @@ try {
         if (intent.slotSelect !== null) this.inventory.selectSlot(intent.slotSelect);
         if (intent.dropRequested) this.dropSelectedItem();
         if (this._isEatingApple && this.inventory.getSelectedBlock() !== ITEM.APPLE) this.cancelEatingApple();
-        if (this._isEatingApple && !intent.placeHeld) this.cancelEatingApple();
+        // Releasing the eat control pauses progress; it does not reset the meal.
+        // Only time spent actively holding the secondary action is counted.
         if (this._isEatingApple && intent.placeHeld) {
           this._eatingElapsed += dt;
           const progress = Math.min(1, this._eatingElapsed / this._eatingDuration);
