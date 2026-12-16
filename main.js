@@ -420,9 +420,13 @@ try {
             }
             if (id === BLOCK.OAK_DOOR) {
               const tile = blockAtlasTile(id, "pz");
-              const panel = [[0.08,0,0.08],[0.92,0,0.08],[0.92,1,0.08],[0.08,1,0.08]];
-              this._emitFace(positions,normals,colors,uvs,wx,worldY,wz,panel,[0,0,1],def.color,tile);
-              this._emitFace(positions,normals,colors,uvs,wx,worldY,wz,[panel[1],panel[0],panel[3],panel[2]],[0,0,-1],def.color,tile);
+              const state = world.getBlockState(wx, worldY, wz);
+              const panel = state.open
+                ? [[0.08,0,0.08],[0.08,0,0.92],[0.08,1,0.92],[0.08,1,0.08]]
+                : [[0.08,0,0.08],[0.92,0,0.08],[0.92,1,0.08],[0.08,1,0.08]];
+              const normal = state.open ? [1,0,0] : [0,0,1];
+              this._emitFace(positions,normals,colors,uvs,wx,worldY,wz,panel,normal,def.color,tile);
+              this._emitFace(positions,normals,colors,uvs,wx,worldY,wz,[panel[1],panel[0],panel[3],panel[2]],normal.map(v=>-v),def.color,tile);
               continue;
             }
             if (id === BLOCK.OAK_LADDER) {
@@ -439,9 +443,13 @@ try {
             }
             if (id === BLOCK.OAK_TRAPDOOR) {
               const tile = blockAtlasTile(id, "py");
-              const top = [[0.04,0.16,0.04],[0.96,0.16,0.04],[0.96,0.16,0.96],[0.04,0.16,0.96]];
-              this._emitFace(positions,normals,colors,uvs,wx,worldY,wz,top,[0,1,0],def.color,tile);
-              this._emitFace(positions,normals,colors,uvs,wx,worldY,wz,[top[3],top[2],top[1],top[0]],[0,-1,0],def.color,tile);
+              const state = world.getBlockState(wx, worldY, wz);
+              const top = state.open
+                ? [[0.04,0.04,0.04],[0.96,0.04,0.04],[0.96,0.96,0.04],[0.04,0.96,0.04]]
+                : [[0.04,0.16,0.04],[0.96,0.16,0.04],[0.96,0.16,0.96],[0.04,0.16,0.96]];
+              const normal = state.open ? [0,0,1] : [0,1,0];
+              this._emitFace(positions,normals,colors,uvs,wx,worldY,wz,top,normal,def.color,tile);
+              this._emitFace(positions,normals,colors,uvs,wx,worldY,wz,[top[3],top[2],top[1],top[0]],normal.map(v=>-v),def.color,tile);
               continue;
             }
             for (const faceName in FACES) {
@@ -579,6 +587,11 @@ try {
       chunk.setBlock(lx, y - this.minY, lz, id);
       this._storeOverride(bx, y, bz, id);
       const saplingKey = bx + "," + y + "," + bz;
+      if (id !== BLOCK.OAK_DOOR && id !== BLOCK.OAK_LADDER && id !== BLOCK.OAK_TRAPDOOR) {
+        this.blockStates.delete(saplingKey);
+        const savedStateRow = this.savedBlocks.get(saplingKey);
+        if (savedStateRow) savedStateRow[4] = null;
+      }
       if (id === BLOCK.OAK_SAPLING || id === BLOCK.GIANT_OAK_SAPLING) this.saplings.set(saplingKey, { x: bx, y, z: bz, id, plantedAt: Date.now() });
       else this.saplings.delete(saplingKey);
       if (typeof this.onChange === "function") this.onChange();
