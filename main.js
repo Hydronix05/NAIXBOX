@@ -378,7 +378,14 @@ try {
     ];
     for(const [quad,normal] of faces) {
       const uv=[[0,0],[1,0],[1,1],[0,1]];
-      for(let i=0;i<4;i++){const p=quad[i];positions.push(x+p[0],y+p[1],z+p[2]);normals.push(...normal);colors.push(((color>>16)&255)/255,((color>>8)&255)/255,(color&255)/255);uvs.push((tile.x+0.5+uv[i][0]*7)/24,1-(tile.y+0.5+uv[i][1]*7)/BLOCK_ATLAS_HEIGHT);}
+      const order=[0,1,2,0,2,3];
+      for(const i of order){
+        const p=quad[i];
+        positions.push(x+p[0],y+p[1],z+p[2]);
+        normals.push(normal[0],normal[1],normal[2]);
+        colors.push(1,1,1);
+        uvs.push((tile.x+0.5+uv[i][0]*7)/24,1-(tile.y+0.5+uv[i][1]*7)/BLOCK_ATLAS_HEIGHT);
+      }
     }
   }
 
