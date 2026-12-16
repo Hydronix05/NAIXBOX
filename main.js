@@ -378,7 +378,10 @@ try {
     ];
     for(const [quad,normal] of faces) {
       const uv=[[0,0],[1,0],[1,1],[0,1]];
-      const order=[0,1,2,0,2,3];
+      const a=quad[1].map((v,i)=>v-quad[0][i]), b=quad[2].map((v,i)=>v-quad[0][i]);
+      const cross=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+      const reverse=cross[0]*normal[0]+cross[1]*normal[1]+cross[2]*normal[2]<0;
+      const order=reverse?[0,2,1,0,3,2]:[0,1,2,0,2,3];
       for(const i of order){
         const p=quad[i];
         positions.push(x+p[0],y+p[1],z+p[2]);
