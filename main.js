@@ -877,7 +877,7 @@ try {
           for (let slot = 0; slot < 10; slot++) {
             if (hasBinding("hotbar" + (slot + 1), e.code)) self._slotSelect = slot;
           }
-          if (hasBinding("inventory", e.code) || e.code === "Tab") { e.preventDefault(); self._inventoryToggle = true; }
+          if (hasBinding("inventory", e.code)) { e.preventDefault(); self._inventoryToggle = true; }
         }
         if (["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Tab"].indexOf(e.code) >= 0) e.preventDefault();
       };
@@ -1097,7 +1097,7 @@ try {
       const ldx = this._lookDX, ldy = this._lookDY;
       const br = this._breakHeld, pl = this._placeRequested, dr = this._dropRequested, ss = this._slotSelect;
       const jumpPressed = this._jumpPressed, flightToggle = this._flightToggle, cameraCycle = this._cameraCycle;
-      const zoom = this._zoomHeld || this.keys.has("KeyV");
+      const zoom = this._zoomHeld || hasBinding("zoom", this.keys);
       this._lookDX = 0; this._lookDY = 0; this._jumpPressed = false; this._flightToggle = false;
       this._placeRequested = false; this._dropRequested = false; this._slotSelect = null; this._cameraCycle = false;
       return { moveX, moveZ, jump, jumpPressed, flightToggle, cameraCycle, sprint, crouch, zoom, autoJump: prefs.autoJumpEnabled, mode: mode, lookDeltaX: ldx, lookDeltaY: ldy, breakHeld: br, placeRequested: pl, dropRequested: dr, slotSelect: ss, aimPoint: this._aimPoint };
