@@ -2851,6 +2851,7 @@ try {
         if (next === STATES.MENU) this.characterPreview.start();
         else if (next !== STATES.PAUSED) this.characterPreview.stop();
       }
+      this._updateSelectedItemName();
     }
   };
 
