@@ -153,13 +153,15 @@ try {
       const pz = chunk.cz * sizeZ;
       const seed = this.seed;
 
-      // Cache the surface height once per column; chunk generation must stay cheap
-      // on low-power devices when the player crosses into unexplored terrain.
+      // Cache the surface height once per column for terrain and feature passes.
+      // This avoids repeating noise calculations when puddles are generated.
+      const surfaceHeights = new Int16Array(sizeX * sizeZ);
       for (let lx = 0; lx < sizeX; lx++) {
         for (let lz = 0; lz < sizeZ; lz++) {
           const wx = px + lx;
           const wz = pz + lz;
           const groundY = Math.max(MIN_WORLD_Y + DIRT_DEPTH + 1, Math.min(terrainHeightAt(wx, wz, seed), MAX_WORLD_Y - 1));
+          surfaceHeights[lx * sizeZ + lz] = groundY;
           for (let worldY = MIN_WORLD_Y; worldY <= groundY; worldY++) {
             let id;
             if (worldY === BEDROCK_Y) id = BLOCK.BEDROCK;
@@ -217,16 +219,16 @@ try {
           const radiusX = 1 + Math.floor(hash2(pgx, pgz, seed + 48124) * 2);
           const radiusZ = 1 + Math.floor(hash2(pgx, pgz, seed + 48125) * 2);
           const depth = 2 + Math.floor(hash2(pgx, pgz, seed + 48126) * 2);
+          // A single center check avoids repeatedly scanning nearby tree cells.
+          if (treeBlockAt(centerX, terrainHeightAt(centerX, centerZ, seed) + 1, centerZ, seed) !== BLOCK.AIR) continue;
           for (let wx = Math.max(px, centerX - radiusX - 1); wx <= Math.min(px + sizeX - 1, centerX + radiusX + 1); wx++) {
             for (let wz = Math.max(pz, centerZ - radiusZ - 1); wz <= Math.min(pz + sizeZ - 1, centerZ + radiusZ + 1); wz++) {
               const dx = (wx - centerX) / radiusX;
               const dz = (wz - centerZ) / radiusZ;
               const distance = dx * dx + dz * dz;
-              const groundY = Math.max(MIN_WORLD_Y + DIRT_DEPTH + 1, Math.min(terrainHeightAt(wx, wz, seed), MAX_WORLD_Y - 1));
               const lx = wx - px, lz = wz - pz;
+              const groundY = surfaceHeights[lx * sizeZ + lz];
               if (distance <= 1) {
-                // Keep puddles away from tree trunks.
-                if (treeBlockAt(wx, groundY + 1, wz, seed) !== BLOCK.AIR) continue;
                 const floorY = groundY - depth - 1;
                 // Remove the grass cap and fill the 2–3 block-deep basin.
                 chunk.data[chunk._index(lx, groundY - MIN_WORLD_Y, lz)] = BLOCK.AIR;
