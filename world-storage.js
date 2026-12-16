@@ -107,7 +107,7 @@ export function readWorldBackupText(text) {
   w.mode = w.mode === "creative" ? "creative" : "survival";
   w.version = Math.max(1, Number(w.version) || 1);
   if (w.inventory && typeof w.inventory === "object") {
-    w.inventory.slots = Array.isArray(w.inventory.slots) ? w.inventory.slots.slice(0, 46).map(id => Number.isInteger(id) && ((id >= 1 && id <= 9) || id === 100 || (id >= 101 && id <= 105) || (id >= 111 && id <= 115)) ? id : null) : null;
+    w.inventory.slots = Array.isArray(w.inventory.slots) ? w.inventory.slots.slice(0, 46).map(id => Number.isInteger(id) && ((id >= 1 && id <= 9) || (id >= 100 && id <= 108) || (id >= 111 && id <= 115)) ? id : null) : null;
     w.inventory.counts = Array.isArray(w.inventory.counts) ? w.inventory.counts.slice(0, 46).map(count => count === -1 ? -1 : Math.max(0, Math.min(64, Number(count) || 0))) : [];
     w.inventory.durability = Array.isArray(w.inventory.durability) ? w.inventory.durability.slice(0,46).map(v => Math.max(0,Math.min(131,Number(v)||0))) : [];
     w.inventory.selected = Math.max(0, Math.min(9, Number(w.inventory.selected) | 0));
@@ -118,7 +118,7 @@ export function readWorldBackupText(text) {
     if (![p.x, p.y, p.z].every(Number.isFinite) || Math.abs(p.x) > 1000000 || Math.abs(p.z) > 1000000 || p.y < -120 || p.y > 1000) w.player = null;
     else { p.yaw = Number.isFinite(p.yaw) ? p.yaw : 0; p.pitch = Number.isFinite(p.pitch) ? p.pitch : 0; p.flying = !!p.flying; }
   }
-  w.drops = Array.isArray(w.drops) ? w.drops.slice(0, 1000).filter(d => d && Number.isInteger(d.blockId) && d.blockId >= 1 && d.blockId <= 9 && [d.x,d.y,d.z,d.remainingMs].every(Number.isFinite) && Math.abs(d.x) <= 1000000 && Math.abs(d.z) <= 1000000 && d.y >= -100 && d.y <= 64 && d.remainingMs > 0 && d.remainingMs <= 300000) : [];
+  w.drops = Array.isArray(w.drops) ? w.drops.slice(0, 1000).filter(d => d && Number.isInteger(d.blockId) && ((d.blockId >= 1 && d.blockId <= 9) || (d.blockId >= 100 && d.blockId <= 108) || (d.blockId >= 111 && d.blockId <= 115)) && [d.x,d.y,d.z,d.remainingMs].every(Number.isFinite) && Math.abs(d.x) <= 1000000 && Math.abs(d.z) <= 1000000 && d.y >= -100 && d.y <= 64 && d.remainingMs > 0 && d.remainingMs <= 300000) : [];
   if (typeof w.thumbnail !== "string" || !w.thumbnail.startsWith("data:image/jpeg;base64,") || w.thumbnail.length > 100000) w.thumbnail = null;
   return w;
 }
