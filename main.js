@@ -539,8 +539,15 @@ try {
       }
     }
     _isSolidNeighbor(world, lx, ly, lz) {
-      if (this.inBounds(lx, ly, lz)) return getBlockDef(this.getBlock(lx, ly, lz)).solid;
-      return world.isSolid(this.cx * this.sizeX + lx, MIN_WORLD_Y + ly, this.cz * this.sizeZ + lz);
+      const wx = this.cx * this.sizeX + lx;
+      const wy = MIN_WORLD_Y + ly;
+      const wz = this.cz * this.sizeZ + lz;
+      const id = this.inBounds(lx, ly, lz) ? this.getBlock(lx, ly, lz) : world.getBlock(wx, wy, wz);
+      // Only full opaque cubes may hide a neighbouring cube face.
+      // Doors, trapdoors and ladders occupy partial shapes, so they must
+      // never cause the neighbouring block's face to be culled.
+      if (id === BLOCK.OAK_DOOR || id === BLOCK.OAK_LADDER || id === BLOCK.OAK_TRAPDOOR) return false;
+      return !!getBlockDef(id).solid;
     }
     _emitFace(positions, normals, colors, uvs, bx, by, bz, corners, normal, color, tile) {
       const v0 = [bx + corners[0][0], by + corners[0][1], bz + corners[0][2]];
