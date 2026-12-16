@@ -604,7 +604,7 @@ try {
         let blocked=false;
         for (const p of tree.values()) {
           const cp=this.chunkCoordsFromBlock(p.x,p.z);
-          if (!this.chunks.has(this._key(cp.cx,cp.cz))) { blocked=true; break; }
+          if (p.y < this.minY || p.y > this.maxY || !this.chunks.has(this._key(cp.cx,cp.cz))) { blocked=true; break; }
           const existing=this.getBlock(p.x,p.y,p.z);
           if (existing !== BLOCK.AIR && !(p.x===sapling.x && p.y===sapling.y && p.z===sapling.z)) { blocked=true; break; }
         }
@@ -2408,7 +2408,8 @@ try {
       const record = await WorldStorage.get(id); if (!record) { await this.refreshWorldList(); return; }
       if (this.currentWorldId && this.hasUnsavedChanges && this.autosaveEnabled) await this.saveCurrentWorld(false);
       this.mode = record.mode === "creative" ? "creative" : "survival";
-      this.hunger = Math.max(0, Math.min(100, Number(record.player && record.player.hunger) || 100));
+      const savedHunger = record.player ? Number(record.player.hunger) : NaN;
+      this.hunger = Number.isFinite(savedHunger) ? Math.max(0, Math.min(100, savedHunger)) : 100;
       this._hungerTick = 0; this._isEatingApple = false; this._eatingElapsed = 0;
       this.currentWorldId = record.id; this.currentWorldName = record.name; this.hasUnsavedChanges = false;
       const nextWorld = new World(record.seed, record.blocks || []);
